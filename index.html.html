@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Boss Quant OS — MT5 Multi-EA Command Center</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons & Chart.js CDNs -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #0B0F19;
+      --bg-card: rgba(17, 24, 39, 0.84);
+      --bg-solid: #111827;
+      --bg-elev: rgba(30, 41, 59, 0.56);
+      --border-sub: rgba(255, 255, 255, 0.08);
+      --border-hov: rgba(255, 255, 255, 0.18);
+      --txt-main: #F8FAFC;
+      --txt-sec: #94A3B8;
+      --txt-mut: #64748B;
+      --inp-bg: rgba(15, 23, 42, 0.92);
+    }
+    html:not(.dark) {
+      --bg-main: #F1F5F9;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --bg-solid: #FFFFFF;
+      --bg-elev: rgba(241, 245, 249, 0.94);
+      --border-sub: rgba(15, 23, 42, 0.09);
+      --border-hov: rgba(15, 23, 42, 0.18);
+      --txt-main: #0F172A;
+      --txt-sec: #475569;
+      --txt-mut: #64748B;
+      --inp-bg: #F8FAFC;
+    }
+    body {
+      background-color: var(--bg-main);
+      color: var(--txt-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .ambient-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(circle at 10% 8%, rgba(99, 102, 241, 0.13), transparent 34%),
+        radial-gradient(circle at 88% 10%, rgba(245, 158, 11, 0.09), transparent 34%),
+        radial-gradient(circle at 80% 88%, rgba(16, 185, 129, 0.09), transparent 36%),
+        radial-gradient(circle at 16% 85%, rgba(6, 182, 212, 0.08), transparent 34%);
+    }
+    html:not(.dark) .ambient-bg {
+      background:
+        radial-gradient(circle at 10% 8%, rgba(99, 102, 241, 0.07), transparent 34%),
+        radial-gradient(circle at 88% 10%, rgba(245, 158, 11, 0.06), transparent 34%),
+        radial-gradient(circle at 80% 88%, rgba(16, 185, 129, 0.06), transparent 36%);
+    }
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-sub);
+      border-radius: 18px;
+      box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    html:not(.dark) .glass-card { box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.08); }
+    .glass-hover:hover { border-color: var(--border-hov); transform: translateY(-2px); }
+    .num-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .f-input {
+      background: var(--inp-bg);
+      border: 1px solid var(--border-sub);
+      color: var(--txt-main);
+      border-radius: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .f-input:focus { outline: none; border-color: #6366F1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22); }
+    .nav-active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(6, 182, 212, 0.14));
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      color: #FFFFFF;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.18);
+    }
+    html:not(.dark) .nav-active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(6, 182, 212, 0.1));
+      color: #4338CA;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.26); border-radius: 999px; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .anim-pop { animation: popIn 0.2s ease-out forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
+    .anim-toast { animation: toastIn 0.22s ease-out forwards; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .spin-icon { animation: spin 1s linear infinite; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30">
+  <div class="ambient-bg"></div>
+
+  <!-- =========================================================================
+       CLOUD CONNECTION & SECURITY LOCK OVERLAY
+  ========================================================================== -->
+  <div id="authOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-[#0B0F19]/92 backdrop-blur-xl overflow-y-auto">
+    <div class="glass-card anim-pop w-full max-w-lg p-6 sm:p-8 relative overflow-hidden" style="background: var(--bg-solid);">
+      <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"></div>
+      <div class="absolute -left-12 -bottom-12 w-44 h-44 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="flex items-center gap-3.5 mb-5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-indigo-600 flex items-center justify-center text-2xl shadow-lg shadow-amber-500/25">👑</div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Boss Quant OS</h1>
+            <p class="text-xs font-medium" style="color: var(--txt-sec);">MT5 Multi-EA Cloud Command Center</p>
+          </div>
+        </div>
+
+        <div id="authTgStatus" class="mb-4 px-3.5 py-2.5 rounded-xl border text-xs flex items-center gap-2" style="border-color: var(--border-sub); background: var(--bg-elev);"></div>
+
+        <form onsubmit="handleAuthConnect(event)" class="space-y-4">
+          <div id="authUrlWrap">
+            <label class="block text-xs font-semibold mb-1.5" style="color: var(--txt-sec);">Google Apps Script Web App URL *</label>
+            <input type="url" id="authScriptUrl" required placeholder="https://script.google.com/macros/s/.../exec" class="f-input w-full px-3.5 py-2.5 text-xs sm:text-sm num-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" style="color: var(--txt-sec);">4-Digit Secret PIN <span class="opacity-65 font-normal">(PC/Browser Unlock; optional in Telegram)</span></label>
+            <input type="password" id="authPin" placeholder="e.g. 2026" class="f-input w-full px-3.5 py-2.5 text-sm num-mono tracking-widest" />
+          </div>
+          <div id="authError" class="hidden p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-400 font-medium"></div>
+          <button type="submit" id="authBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/25 transition active:scale-[0.99] flex items-center justify-center gap-2">
+            <i data-lucide="lock-open" class="w-4 h-4"></i> Connect & Unlock Cloud DB
+          </button>
+        </form>
+
+        <div class="relative my-5 text-center">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t" style="border-color: var(--border-sub);"></div></div>
+          <span class="relative px-3 text-[11px] font-semibold uppercase tracking-wider" style="background: var(--bg-solid); color: var(--txt-mut);">or explore first</span>
+        </div>
+
+        <button onclick="enterDemoMode(false)" class="w-full py-2.5 rounded-2xl border hover:bg-indigo-500/10 hover:border-indigo-400/40 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2" style="border-color: var(--border-sub);">
+          <span>🚀</span> Try Offline Demo Mode (50,000 USC Sample)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MAIN APPLICATION SHELL
+  ========================================================================== -->
+  <div class="relative z-10 flex min-h-screen">
+    <!-- Mobile Sidebar Drawer Backdrop -->
+    <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+    <!-- Collapsible Left Sidebar (Desktop) & Drawer (Mobile) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 lg:w-64 xl:w-72 transition-all duration-300 -translate-x-full lg:translate-x-0 flex flex-col border-r backdrop-blur-xl" style="background: var(--bg-solid); border-color: var(--border-sub);">
+      <div class="flex items-center justify-between px-4 py-4 border-b" style="border-color: var(--border-sub);">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0 text-lg">👑</div>
+          <div class="sb-lbl truncate">
+            <h1 class="font-extrabold text-base tracking-tight leading-tight">Boss Quant OS</h1>
+            <p class="text-[11px] font-medium" style="color: var(--txt-sec);">MT5 Multi-EA Desk</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebarCollapse()" class="hidden lg:flex p-1.5 rounded-xl hover:bg-slate-500/15 transition" title="Collapse Sidebar">
+          <i data-lucide="panel-left-close" class="w-4 h-4" style="color: var(--txt-sec);"></i>
+        </button>
+        <button onclick="toggleDrawer(false)" class="lg:hidden p-1.5 rounded-xl hover:bg-slate-500/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav id="sidebarNav" class="flex-1 px-3 py-3.5 space-y-1 overflow-y-auto"></nav>
+
+      <div class="p-3 border-t space-y-2.5" style="border-color: var(--border-sub);">
+        <div class="sb-lbl rounded-2xl p-3 bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/25 cursor-pointer hover:border-amber-400/50 transition" onclick="navigate('boss')">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">👑 Boss Vault Free</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">POOL</span>
+          </div>
+          <div id="sbBossBal" class="num-mono text-base font-extrabold text-amber-400">-- USC</div>
+          <div id="sbBossSub" class="num-mono text-[10px]" style="color: var(--txt-sec);">≈ $-- USD</div>
+        </div>
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-semibold hover:bg-slate-500/10 transition" style="border-color: var(--border-sub);">
+          <span id="sbSyncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="sbSyncLbl" class="sb-lbl truncate">Cloud Settings</span>
+          <i data-lucide="settings" class="w-3.5 h-3.5 ml-auto shrink-0 sb-lbl" style="color: var(--txt-sec);"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Right Column -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-8">
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-30 backdrop-blur-xl border-b px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2" style="background: var(--bg-card); border-color: var(--border-sub);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="toggleDrawer(true)" class="lg:hidden p-2 rounded-xl border hover:bg-slate-500/10 transition" style="border-color: var(--border-sub);">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="hdrTitle" class="text-sm sm:text-lg font-extrabold truncate">🏠 Overview Dashboard</h2>
+            <p id="hdrSub" class="text-[11px] truncate hidden sm:block" style="color: var(--txt-sec);">Real-time MT5 Multi-EA Treasury & Operations</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Cloud Status Pill -->
+          <button onclick="openSettingsModal()" id="syncPill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition hover:border-indigo-400/50" style="border-color: var(--border-sub); background: var(--bg-elev);" title="Cloud Sync Status">
+            <span>🟡</span><span class="hidden sm:inline text-amber-400">Demo Mode</span>
+          </button>
+
+          <!-- Manual Sync Button -->
+          <button onclick="manualSync()" id="syncBtn" class="p-2 rounded-xl border hover:bg-slate-500/10 transition" style="border-color: var(--border-sub);" title="Refresh / Sync with Cloud">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+
+          <!-- USC / USD Toggle -->
+          <button onclick="toggleCurrencyFocus()" id="currBtn" class="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-mono font-bold hover:border-amber-400/50 transition" style="border-color: var(--border-sub); background: var(--bg-elev);" title="Toggle USC / USD Display">
+            <span class="text-amber-400">USC</span><span class="opacity-40">⇄</span><span class="opacity-65">USD</span>
+          </button>
+
+          <!-- Settings Gear -->
+          <button onclick="openSettingsModal()" class="p-2 rounded-xl border hover:bg-slate-500/10 transition" style="border-color: var(--border-sub);" title="Cloud & Security Settings">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Reminders Bell -->
+          <button onclick="navigate('reminders')" class="relative p-2 rounded-xl border hover:bg-slate-500/10 transition" style="border-color: var(--border-sub);" title="Reminders & Renewals">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="bellBadge" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-md shadow-red-500/40">0</span>
+          </button>
+
+          <!-- Light/Dark Theme Toggle -->
+          <button onclick="toggleTheme()" id="themeBtn" class="p-2 rounded-xl border hover:bg-slate-500/10 transition" style="border-color: var(--border-sub);" title="Toggle Light / Dark Theme">
+            <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dynamic View Area -->
+      <main id="mainContent" class="flex-1 p-3.5 sm:p-6 max-w-[1600px] w-full mx-auto space-y-5"></main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar + "More" Popover Sheet -->
+  <div id="moreSheet" class="lg:hidden fixed bottom-16 right-3 z-50 hidden glass-card p-2 w-56 shadow-2xl anim-pop" style="background: var(--bg-solid);"></div>
+  <nav id="mobileNav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-xl px-1 py-1.5 flex items-center justify-around" style="background: var(--bg-card); border-color: var(--border-sub);"></nav>
+
+  <!-- Global Glassmorphism Modal -->
+  <div id="modalOverlay" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+    <div id="modalBox" class="glass-card anim-pop w-full max-w-xl p-5 sm:p-6 my-auto relative" style="background: var(--bg-solid);"></div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="fixed top-16 right-4 z-[80] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <script>
+    /***************************************************************************
+     * 1. CLOUD CONFIGURATION & CONSTANTS
+     ***************************************************************************/
+    const DEFAULT_SCRIPT_URL = "PASTE_YOUR_SCRIPT_URL_HERE";
+    const DEFAULT_PIN = "";
+
+    const LS_URL   = "bq_script_url";
+    const LS_PIN   = "bq_pin";
+    const LS_THEME = "bq_theme";
+    const LS_CURR  = "bq_usd_focus";
+    const LS_DEMO  = "bq_demo_db_v4";
+    const USC_PER_USD = 100;
+
+    const COLORS = [
+      { name: 'Emerald', hex: '#10B981' }, { name: 'Indigo', hex: '#6366F1' },
+      { name: 'Gold',    hex: '#F59E0B' }, { name: 'Cyan',   hex: '#06B6D4' },
+      { name: 'Rose',    hex: '#F43F5E' }, { name: 'Violet', hex: '#8B5CF6' },
+      { name: 'Pink',    hex: '#EC4899' }, { name: 'Teal',   hex: '#14B8A6' }
+    ];
+
+    const NAV = [
+      { id: 'overview',   emoji: '🏠', label: 'Overview Dashboard',   short: 'Home',     sub: 'Empire Equity, Today P&L & Fleet Overview' },
+      { id: 'boss',       emoji: '👑', label: 'Boss Account (Vault)', short: 'Vault',    sub: 'Master Treasury Deposits, Withdrawals & Allocations' },
+      { id: 'accounts',   emoji: '💳', label: 'All MT5 Accounts',     short: 'Accounts', sub: 'Color-Coded EA Fleet, Balances & Capital Recovery' },
+      { id: 'logger',     emoji: '📝', label: 'Daily Entry Logger',   short: 'Logger',   sub: 'Fast Daily P&L, Max DD %, Withdrawals & Top-ups' },
+      { id: 'accounting', emoji: '💰', label: 'Accounting (P&L)',     short: 'Finance',  sub: 'Trading Desk Income vs Business Expenses' },
+      { id: 'vps',        emoji: '🖥️', label: 'VPS & Terminals',      short: 'VPS',      sub: 'Server Specs, Terminal Load & Auto-Renewal' },
+      { id: 'reminders',  emoji: '🔔', label: 'Reminders & Renewals', short: 'Alerts',   sub: 'VPS Expiry Warnings, Daily Checks & Custom Tasks' }
+    ];
+
+    /***************************************************************************
+     * 2. STATE (EXACT 7-TAB GOOGLE SHEETS SCHEMA)
+     ***************************************************************************/
+    let db = {
+      Boss_Ledger: [], MT5_Accounts: [], Account_Txns: [],
+      Daily_Logs: [], Accounting: [], VPS_Servers: [], Reminders: []
+    };
+
+    let meta = {
+      mode: 'demo',          // 'cloud' | 'demo'
+      syncState: 'demo',     // 'live' | 'syncing' | 'error' | 'demo'
+      scriptUrl: '',
+      pin: '',
+      userId: '',
+      tgName: '',
+      theme: localStorage.getItem(LS_THEME) || 'dark',
+      usdFocus: localStorage.getItem(LS_CURR) === 'true',
+      lastSynced: null
+    };
+
+    let currentView = 'overview';
+    let selectedAccId = null;
+    let sbCollapsed = false;
+    let charts = {};
+
+    let flt = {
+      bossQ: '', bossType: 'ALL',
+      accQ: '', accStatus: 'ALL', accVps: 'ALL', accEa: 'ALL', accRec: 'ALL',
+      detRange: 'ALL', detFrom: '', detTo: '', detTab: 'daily',
+      logTab: 'daily',
+      finMonth: 'ALL', finYear: 'ALL', finType: 'ALL', finQ: ''
+    };
+
+    /***************************************************************************
+     * 3. SAFE DATE, TIME, ENUM & CURRENCY UTILITIES
+     ***************************************************************************/
+    const pad2 = n => String(n).padStart(2, '0');
+    function todayYmd() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+    function nowHm() { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+    function relYmd(off) { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+
+    function normDate(v) {
+      if (!v) return '';
+      const s = String(v).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      return s.slice(0, 10);
+    }
+
+    function normTime(v) {
+      if (!v) return '00:00';
+      const s = String(v).trim();
+      if (/^\d{1,2}:\d{2}/.test(s)) return s.slice(0, 5);
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      return s.slice(0, 5);
+    }
+
+    function addMonths(ymd, m) {
+      const b = normDate(ymd) || todayYmd();
+      const [y, mo, d] = b.split('-').map(Number);
+      const dt = new Date(y, (mo - 1) + Number(m || 1), d);
+      return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+    }
+
+    function daysUntil(ymd) {
+      const c = normDate(ymd);
+      if (!c) return 999;
+      const now = new Date();
+      const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = c.split('-').map(Number);
+      return Math.ceil((new Date(y, m - 1, d) - t0) / 86400000);
+    }
+
+    function fmtDate(ymd) {
+      const c = normDate(ymd); if (!c) return '-';
+      const [y, m, d] = c.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return isNaN(dt.getTime()) ? c : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function fmtShort(ymd) {
+      const c = normDate(ymd); if (!c) return '-';
+      const [y, m, d] = c.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return isNaN(dt.getTime()) ? c : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    }
+
+    function weekKey(ymd) {
+      const c = normDate(ymd); if (!c) return 'Wk';
+      const [y, m, d] = c.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay() || 7;
+      dt.setDate(dt.getDate() - day + 1);
+      return `Wk ${pad2(dt.getDate())} ${dt.toLocaleDateString('en-GB', { month: 'short' })}`;
+    }
+
+    function uid(p = 'id') { return `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; }
+    function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function parseEdits(v) {
+      if (Array.isArray(v)) return v;
+      if (!v) return [];
+      try { const p = JSON.parse(String(v)); return Array.isArray(p) ? p : []; }
+      catch (e) { return [{ date: todayYmd(), changes: String(v) }]; }
+    }
+
+    // Normalize enum casing safely when loading from Google Sheets
+    function normBossType(v) {
+      const u = String(v || 'DEPOSIT').trim().toUpperCase();
+      if (u === 'RETURN' || u === 'PROFIT_RETURN') return 'PROFIT_RETURN';
+      if (u === 'WITHDRAW' || u === 'WITHDRAWAL') return 'WITHDRAW';
+      if (u === 'ALLOCATE' || u === 'ALLOCATION') return 'ALLOCATE';
+      return 'DEPOSIT';
+    }
+    function normTxnType(v) {
+      const u = String(v || 'DEPOSIT').trim().toUpperCase();
+      return (u === 'WITHDRAW' || u === 'WITHDRAWAL') ? 'WITHDRAW' : 'DEPOSIT';
+    }
+    function normAccType(v) { return String(v || 'EXPENSE').trim().toUpperCase() === 'INCOME' ? 'INCOME' : 'EXPENSE'; }
+    function normRemStatus(v) { return String(v || 'Pending').trim().toLowerCase() === 'done' ? 'Done' : 'Pending'; }
+
+    // Formatting Helpers
+    function fmtVault(val, sign = false) {
+      const n = Number(val) || 0;
+      const sg = sign && n > 0 ? '+' : (n < 0 ? '-' : '');
+      if (meta.usdFocus) return `${sg}$${(Math.abs(n) / USC_PER_USD).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return `${sg}${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 })} USC`;
+    }
+    function fmtVaultSub(val) {
+      const n = Number(val) || 0;
+      return meta.usdFocus
+        ? `${n.toLocaleString('en-US', { maximumFractionDigits: 0 })} USC`
+        : `≈ $${(n / USC_PER_USD).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+    }
+    function fmtAcc(val, curr = 'USC', sign = false) {
+      const n = Number(val) || 0;
+      const sg = sign && n > 0 ? '+' : (n < 0 ? '-' : '');
+      if (curr === 'USD') return `${sg}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return `${sg}${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 })} USC`;
+    }
+    function fmtUsd(val, sign = false) {
+      const n = Number(val) || 0;
+      const sg = sign && n > 0 ? '+' : (n < 0 ? '-' : '');
+      return `${sg}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    const toUsc = (amt, curr) => curr === 'USD' ? (Number(amt) || 0) * USC_PER_USD : (Number(amt) || 0);
+    const toUsd = (amt, curr) => curr === 'USD' ? Number(amt) || 0 : Number(((Number(amt) || 0) / USC_PER_USD).toFixed(2));
+
+    /***************************************************************************
+     * 4. GOOGLE APPS SCRIPT CLOUD SYNC ENGINE + OPTIMISTIC ROLLBACK
+     ***************************************************************************/
+    function normalizeDb(raw) {
+      const d = raw || {};
+      return {
+        Boss_Ledger: (d.Boss_Ledger || []).map(r => ({
+          id: String(r.id || uid('bl')), date: normDate(r.date), time: normTime(r.time),
+          type: normBossType(r.type), amount: Number(r.amount) || 0,
+          accountRef: String(r.accountRef || ''), notes: String(r.notes || '')
+        })),
+        MT5_Accounts: (d.MT5_Accounts || []).map(r => ({
+          id: String(r.id || uid('acc')), name: String(r.name || 'MT5 Account'),
+          mt5Number: String(r.mt5Number || ''), broker: String(r.broker || ''),
+          currency: String(r.currency || 'USC').toUpperCase(), color: String(r.color || '#10B981'),
+          baseCapital: Number(r.baseCapital) || 0, createdAt: normDate(r.createdAt) || todayYmd(),
+          vpsId: String(r.vpsId || ''), terminal: String(r.terminal || ''),
+          eaName: String(r.eaName || ''), strategy: String(r.strategy || ''),
+          status: String(r.status || 'Active'), editHistory: parseEdits(r.editHistory)
+        })),
+        Account_Txns: (d.Account_Txns || []).map(r => ({
+          id: String(r.id || uid('tx')), date: normDate(r.date), time: normTime(r.time),
+          accountId: String(r.accountId || ''), txnType: normTxnType(r.txnType),
+          amount: Number(r.amount) || 0, periodTag: String(r.periodTag || 'Initial'),
+          destination: String(r.destination || 'Boss Vault'), notes: String(r.notes || '')
+        })),
+        Daily_Logs: (d.Daily_Logs || []).map(r => ({
+          id: String(r.id || uid('dl')), date: normDate(r.date), time: normTime(r.time),
+          accountId: String(r.accountId || ''), pnl: Number(r.pnl) || 0,
+          maxDdPct: Number(r.maxDdPct) || 0, maxDdAmt: Number(r.maxDdAmt) || 0, notes: String(r.notes || '')
+        })),
+        Accounting: (d.Accounting || []).map(r => ({
+          id: String(r.id || uid('ac')), date: normDate(r.date),
+          categoryType: normAccType(r.categoryType), category: String(r.category || 'Other'),
+          amount: Number(r.amount) || 0, refId: String(r.refId || ''), notes: String(r.notes || '')
+        })),
+        VPS_Servers: (d.VPS_Servers || []).map(r => ({
+          id: String(r.id || uid('vps')), alias: String(r.alias || 'VPS'), provider: String(r.provider || ''),
+          cpu: String(r.cpu || ''), ram: String(r.ram || ''), storage: String(r.storage || ''),
+          location: String(r.location || ''), ip: String(r.ip || ''),
+          price: Number(r.price) || 0, currency: String(r.currency || 'USD'),
+          purchaseDate: normDate(r.purchaseDate), durationMonths: Number(r.durationMonths) || 1,
+          renewalDate: normDate(r.renewalDate), maxTerminals: Number(r.maxTerminals) || 6
+        })),
+        Reminders: (d.Reminders || []).map(r => ({
+          id: String(r.id || uid('rem')), title: String(r.title || ''),
+          type: String(r.type || 'Custom'), dueDate: normDate(r.dueDate),
+          status: normRemStatus(r.status), vpsId: String(r.vpsId || ''), notes: String(r.notes || '')
+        }))
+      };
+    }
+
+    function setSyncState(state) {
+      meta.syncState = state;
+      const pill = document.getElementById('syncPill');
+      const dot = document.getElementById('sbSyncDot');
+      const lbl = document.getElementById('sbSyncLbl');
+      const icon = document.querySelector('#syncBtn svg');
+      if (state === 'syncing') {
+        if (pill) pill.innerHTML = `<span class="inline-block spin-icon">🔄</span><span class="hidden sm:inline text-cyan-400">Syncing...</span>`;
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0';
+        if (lbl) lbl.textContent = 'Syncing Cloud...';
+        if (icon) icon.classList.add('spin-icon');
+      } else if (state === 'live') {
+        if (pill) pill.innerHTML = `<span>🟢</span><span class="hidden sm:inline text-emerald-400">Cloud Live</span>`;
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        if (lbl) lbl.textContent = 'Cloud Live';
+        if (icon) icon.classList.remove('spin-icon');
+      } else if (state === 'error') {
+        if (pill) pill.innerHTML = `<span>🔴</span><span class="hidden sm:inline text-red-400">Sync Error</span>`;
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shrink-0';
+        if (lbl) lbl.textContent = 'Sync Error';
+        if (icon) icon.classList.remove('spin-icon');
+      } else {
+        if (pill) pill.innerHTML = `<span>🟡</span><span class="hidden sm:inline text-amber-400">Demo Mode</span>`;
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+        if (lbl) lbl.textContent = 'Demo Mode';
+        if (icon) icon.classList.remove('spin-icon');
+      }
+    }
+
+    async function fetchCloud(silent = false) {
+      if (!meta.scriptUrl) throw new Error('Script URL missing');
+      setSyncState('syncing');
+      try {
+        const url = `${meta.scriptUrl}?userId=${encodeURIComponent(meta.userId || '')}&pin=${encodeURIComponent(meta.pin || '')}`;
+        const res = await fetch(url, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'Authorization failed');
+        db = normalizeDb(json.data);
+        meta.mode = 'cloud';
+        meta.lastSynced = new Date();
+        setSyncState('live');
+        renderChrome();
+        renderView();
+        if (!silent) toast('🟢 Cloud Live — Synced all 7 Google Sheet tabs!');
+        return true;
+      } catch (err) {
+        setSyncState('error');
+        if (!silent) toast(`Sync failed: ${err.message}`, 'error');
+        throw err;
+      }
+    }
+
+    function serializeRec(table, rec) {
+      if (!rec) return undefined;
+      const c = { ...rec };
+      if (table === 'MT5_Accounts' && Array.isArray(c.editHistory)) c.editHistory = JSON.stringify(c.editHistory);
+      return c;
+    }
+
+    /**
+     * Optimistic mutation wrapper: snapshots DB, applies local mutator, re-renders,
+     * and POSTs single or batch operation to Google Apps Script. Rolls back on error!
+     */
+    async function commitOps(ops, mutatorFn, successMsg) {
+      const snapshot = JSON.parse(JSON.stringify(db));
+      try {
+        mutatorFn();
+        renderChrome();
+        renderView();
+      } catch (err) {
+        db = snapshot;
+        renderChrome();
+        renderView();
+        toast(`Local error: ${err.message}`, 'error');
+        return false;
+      }
+
+      if (meta.mode !== 'cloud') {
+        try { localStorage.setItem(LS_DEMO, JSON.stringify(db)); } catch (e) {}
+        setSyncState('demo');
+        if (successMsg) toast(successMsg);
+        return true;
+      }
+
+      setSyncState('syncing');
+      try {
+        const cleanOps = ops.map(o => ({
+          action: o.action, table: o.table, id: o.id, record: serializeRec(o.table, o.record)
+        }));
+        const body = cleanOps.length === 1
+          ? { userId: meta.userId || '', pin: meta.pin || '', ...cleanOps[0] }
+          : { userId: meta.userId || '', pin: meta.pin || '', action: 'batch', operations: cleanOps };
+
+        const res = await fetch(meta.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'Write rejected');
+        meta.lastSynced = new Date();
+        setSyncState('live');
+        if (successMsg) toast(successMsg);
+        return true;
+      } catch (err) {
+        // Rollback optimistic mutation on Cloud write failure
+        db = snapshot;
+        setSyncState('error');
+        renderChrome();
+        renderView();
+        toast(`❌ Cloud Sync Failed (Rolled back): ${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    async function manualSync() {
+      if (meta.mode !== 'cloud') {
+        openSettingsModal();
+        toast('Configure your Apps Script URL to sync with Cloud', 'warning');
+        return;
+      }
+      try { await fetchCloud(false); } catch (e) {}
+    }
+
+    /***************************************************************************
+     * 5. DEMO SEED DATA (50,000 USC VAULT + 4 ACCOUNTS W/ 125% RECOVERED GOLD)
+     ***************************************************************************/
+    function buildDemoDb() {
+      const vps = [
+        { id: 'vps-1', alias: 'VPS-NY-01', provider: 'ForexVPS', cpu: '4 vCPU', ram: '8GB RAM', storage: '100GB NVMe', location: 'New York · 1.2ms', ip: '185.202.114.42', price: 38, currency: 'USD', purchaseDate: relYmd(-29), durationMonths: 1, renewalDate: relYmd(1), maxTerminals: 6 },
+        { id: 'vps-2', alias: 'VPS-LDN-02', provider: 'Contabo', cpu: '6 vCPU', ram: '16GB RAM', storage: '200GB SSD', location: 'London · 2.1ms', ip: '94.130.78.211', price: 19, currency: 'USD', purchaseDate: relYmd(-27), durationMonths: 1, renewalDate: relYmd(3), maxTerminals: 10 },
+        { id: 'vps-3', alias: 'VPS-SG-03', provider: 'AWS Lightsail', cpu: '2 vCPU', ram: '4GB RAM', storage: '80GB SSD', location: 'Singapore · 3.4ms', ip: '13.214.55.108', price: 24, currency: 'USD', purchaseDate: relYmd(-84), durationMonths: 3, renewalDate: relYmd(6), maxTerminals: 4 }
+      ];
+
+      const accs = [
+        { id: 'acc-1', name: 'Gold Scalper Pro', mt5Number: '884512', broker: 'Exness', currency: 'USC', color: '#10B981', baseCapital: 5000, createdAt: relYmd(-26), vpsId: 'vps-1', terminal: 'MT5-Term-01', eaName: 'GoldPulse v3.2', strategy: 'Asian Scalping', status: 'Active', editHistory: [{ date: relYmd(-26), changes: 'Created with 5,000 USC base capital from Boss Vault' }, { date: relYmd(-10), changes: 'EA upgraded: GoldPulse v3.0 → GoldPulse v3.2' }] },
+        { id: 'acc-2', name: 'EURUSD Grid Master', mt5Number: '884920', broker: 'IC Markets', currency: 'USC', color: '#6366F1', baseCapital: 8000, createdAt: relYmd(-22), vpsId: 'vps-1', terminal: 'MT5-Term-02', eaName: 'EuroGrid AI v2.1', strategy: 'Smart Grid Hedge', status: 'Active', editHistory: [{ date: relYmd(-22), changes: 'Created with 8,000 USC base capital from Boss Vault' }] },
+        { id: 'acc-3', name: 'XAU Hedge Alpha', mt5Number: '901244', broker: 'XM', currency: 'USC', color: '#F59E0B', baseCapital: 6000, createdAt: relYmd(-18), vpsId: 'vps-2', terminal: 'MT5-Term-01', eaName: 'AlphaHedge Pro', strategy: 'Dual-Side Hedge', status: 'Active', editHistory: [{ date: relYmd(-18), changes: 'Created with 6,000 USC base capital from Boss Vault' }, { date: relYmd(-5), changes: 'Reduced lot multiplier after -16.8% CPI spike' }] },
+        { id: 'acc-4', name: 'NAS100 Breakout', mt5Number: '773108', broker: 'Vantage', currency: 'USC', color: '#06B6D4', baseCapital: 4000, createdAt: relYmd(-15), vpsId: 'vps-3', terminal: 'MT5-Term-01', eaName: 'NasSniper v1.4', strategy: 'NY Open Breakout', status: 'Paused', editHistory: [{ date: relYmd(-15), changes: 'Created with 4,000 USC base capital from Boss Vault' }, { date: relYmd(-2), changes: 'Status: Active → Paused before news week' }] }
+      ];
+
+      const boss = [
+        { id: 'bl-1', date: relYmd(-28), time: '09:00', type: 'DEPOSIT',       amount: 50000, accountRef: 'Master Treasury', notes: 'Initial 50,000 USC Boss Capital' },
+        { id: 'bl-2', date: relYmd(-26), time: '09:30', type: 'ALLOCATE',      amount: 5000,  accountRef: 'Gold Scalper Pro (#884512)', notes: 'Base capital allocation' },
+        { id: 'bl-3', date: relYmd(-22), time: '10:15', type: 'ALLOCATE',      amount: 8000,  accountRef: 'EURUSD Grid Master (#884920)', notes: 'Base capital allocation' },
+        { id: 'bl-4', date: relYmd(-18), time: '11:00', type: 'ALLOCATE',      amount: 6000,  accountRef: 'XAU Hedge Alpha (#901244)', notes: 'Base capital allocation' },
+        { id: 'bl-5', date: relYmd(-17), time: '20:45', type: 'PROFIT_RETURN', amount: 2000,  accountRef: 'Gold Scalper Pro (#884512)', notes: 'Week 1 profit swept to Vault' },
+        { id: 'bl-6', date: relYmd(-15), time: '14:20', type: 'ALLOCATE',      amount: 4000,  accountRef: 'NAS100 Breakout (#773108)', notes: 'Base capital allocation' },
+        { id: 'bl-7', date: relYmd(-11), time: '21:10', type: 'PROFIT_RETURN', amount: 2500,  accountRef: 'EURUSD Grid Master (#884920)', notes: 'Weekly grid profit sweep' },
+        { id: 'bl-8', date: relYmd(-10), time: '21:30', type: 'PROFIT_RETURN', amount: 2250,  accountRef: 'Gold Scalper Pro (#884512)', notes: 'Week 2 profit swept to Vault' },
+        { id: 'bl-9', date: relYmd(-6),  time: '13:00', type: 'WITHDRAW',      amount: 3000,  accountRef: 'Personal Bank', notes: 'Monthly Boss personal payout' },
+        { id: 'bl-10',date: relYmd(-3),  time: '20:30', type: 'PROFIT_RETURN', amount: 1500,  accountRef: 'XAU Hedge Alpha (#901244)', notes: 'Weekly hedge sweep' }
+      ];
+
+      // Gold Scalper Pro withdrawn = 2000 + 2250 + 2000 = 6,250 USC on 5,000 USC base = EXACTLY 125.0% RECOVERED!
+      const txns = [
+        { id: 'tx-1', date: relYmd(-26), time: '09:30', accountId: 'acc-1', txnType: 'DEPOSIT',  amount: 5000, periodTag: 'Initial', destination: 'Boss Vault', notes: 'Initial Base Capital' },
+        { id: 'tx-2', date: relYmd(-22), time: '10:15', accountId: 'acc-2', txnType: 'DEPOSIT',  amount: 8000, periodTag: 'Initial', destination: 'Boss Vault', notes: 'Initial Base Capital' },
+        { id: 'tx-3', date: relYmd(-18), time: '11:00', accountId: 'acc-3', txnType: 'DEPOSIT',  amount: 6000, periodTag: 'Initial', destination: 'Boss Vault', notes: 'Initial Base Capital' },
+        { id: 'tx-4', date: relYmd(-15), time: '14:20', accountId: 'acc-4', txnType: 'DEPOSIT',  amount: 4000, periodTag: 'Initial', destination: 'Boss Vault', notes: 'Initial Base Capital' },
+        { id: 'tx-5', date: relYmd(-17), time: '20:45', accountId: 'acc-1', txnType: 'WITHDRAW', amount: 2000, periodTag: 'Weekly Profit', destination: 'Boss Vault', notes: 'Week 1 Gold Scalper sweep' },
+        { id: 'tx-6', date: relYmd(-10), time: '21:30', accountId: 'acc-1', txnType: 'WITHDRAW', amount: 2250, periodTag: 'Weekly Profit', destination: 'Boss Vault', notes: 'Week 2 Gold Scalper sweep' },
+        { id: 'tx-7', date: relYmd(-3),  time: '21:00', accountId: 'acc-1', txnType: 'WITHDRAW', amount: 2000, periodTag: 'Weekly Profit', destination: 'USDT / Crypto', notes: '125% Recovered — House Money!' },
+        { id: 'tx-8', date: relYmd(-11), time: '21:10', accountId: 'acc-2', txnType: 'WITHDRAW', amount: 2500, periodTag: 'Weekly Profit', destination: 'Boss Vault', notes: 'Grid basket closed' },
+        { id: 'tx-9', date: relYmd(-4),  time: '20:15', accountId: 'acc-2', txnType: 'WITHDRAW', amount: 2600, periodTag: 'Weekly Profit', destination: 'Personal Bank', notes: 'Bank payout' },
+        { id: 'tx-10',date: relYmd(-8),  time: '19:45', accountId: 'acc-3', txnType: 'WITHDRAW', amount: 600,  periodTag: 'Daily Profit',  destination: 'USDT / Crypto', notes: 'Partial profit take' },
+        { id: 'tx-11',date: relYmd(-3),  time: '20:30', accountId: 'acc-3', txnType: 'WITHDRAW', amount: 1500, periodTag: 'Weekly Profit', destination: 'Boss Vault', notes: 'Weekly sweep' },
+        { id: 'tx-12',date: relYmd(-6),  time: '21:00', accountId: 'acc-4', txnType: 'WITHDRAW', amount: 900,  periodTag: 'Weekly Profit', destination: 'USDT / Crypto', notes: 'NY breakout weekly profit' }
+      ];
+
+      const logs = [];
+      const s1 = [430, 590, -120, 680, 520, 480, 620, -90, 690, 550, 510, 610, 490, 650];
+      const d1 = [2.1, 3.0, 4.6, 2.4, 1.9, 2.2, 2.9, 4.1, 2.3, 2.7, 2.5, 1.8, 2.4, 1.7];
+      const s2 = [380, 520, 410, -230, 640, 490, 430, 570, -180, 470, 530, 600, 450, 510];
+      const d2 = [4.0, 5.4, 6.1, 9.1, 5.1, 4.8, 6.0, 5.1, 7.6, 4.4, 5.0, 4.2, 3.9, 4.5];
+      const s3 = [300, 350, -170, 400, 280, -510, 270, 410, 380, -200, 460, 330, 290, 370];
+      const d3 = [5.2, 6.4, 9.4, 5.8, 6.1, 16.8, 8.2, 6.4, 5.9, 10.5, 7.1, 5.4, 4.8, 5.9];
+      const s4 = [210, -140, 340, 180, -200, 290, 150, -90, 260, 190, -120, 220, 0, 0];
+      const d4 = [3.1, 6.4, 4.0, 3.7, 7.8, 4.3, 3.5, 5.1, 3.8, 4.1, 6.0, 3.3, 0, 0];
+
+      for (let i = 0; i < 14; i++) {
+        const dt = relYmd(-(13 - i));
+        logs.push({ id: `dl-1-${i}`, date: dt, time: '21:30', accountId: 'acc-1', pnl: s1[i], maxDdPct: d1[i], maxDdAmt: Math.round(5000 * d1[i] / 100), notes: s1[i] < 0 ? 'NY stop-out' : 'Clean Asian scalp' });
+        logs.push({ id: `dl-2-${i}`, date: dt, time: '21:35', accountId: 'acc-2', pnl: s2[i], maxDdPct: d2[i], maxDdAmt: Math.round(8000 * d2[i] / 100), notes: s2[i] < 0 ? 'Grid hedge trim' : 'Steady grid cycle' });
+        logs.push({ id: `dl-3-${i}`, date: dt, time: '21:40', accountId: 'acc-3', pnl: s3[i], maxDdPct: d3[i], maxDdAmt: Math.round(6000 * d3[i] / 100), notes: d3[i] > 15 ? '🔥 CPI Gold spike -16.8% DD' : 'Dual hedge capture' });
+        if (s4[i] !== 0) logs.push({ id: `dl-4-${i}`, date: dt, time: '21:45', accountId: 'acc-4', pnl: s4[i], maxDdPct: d4[i], maxDdAmt: Math.round(4000 * d4[i] / 100), notes: s4[i] < 0 ? 'False breakout' : 'NY open impulse' });
+      }
+
+      const accEntries = [
+        { id: 'ac-1', date: relYmd(-29), categoryType: 'EXPENSE', category: 'VPS Renewal',        amount: 38.00, refId: 'vps-1', notes: 'VPS-NY-01 (ForexVPS - 1 Month)' },
+        { id: 'ac-2', date: relYmd(-27), categoryType: 'EXPENSE', category: 'VPS Renewal',        amount: 19.00, refId: 'vps-2', notes: 'VPS-LDN-02 (Contabo - 1 Month)' },
+        { id: 'ac-3', date: relYmd(-20), categoryType: 'EXPENSE', category: 'EA License',         amount: 45.00, refId: '',      notes: 'GoldPulse v3.2 License' },
+        { id: 'ac-4', date: relYmd(-17), categoryType: 'INCOME',  category: 'Trading Withdrawal', amount: 20.00, refId: 'tx-5',  notes: 'Gold Scalper Pro (2,000 USC)' },
+        { id: 'ac-5', date: relYmd(-14), categoryType: 'EXPENSE', category: 'Indicators / Tools', amount: 15.00, refId: '',      notes: 'TradingView Pro+ Feed' },
+        { id: 'ac-6', date: relYmd(-11), categoryType: 'INCOME',  category: 'Trading Withdrawal', amount: 25.00, refId: 'tx-8',  notes: 'EURUSD Grid Master (2,500 USC)' },
+        { id: 'ac-7', date: relYmd(-10), categoryType: 'INCOME',  category: 'Trading Withdrawal', amount: 22.50, refId: 'tx-6',  notes: 'Gold Scalper Pro (2,250 USC)' },
+        { id: 'ac-8', date: relYmd(-9),  categoryType: 'INCOME',  category: 'IB Rebate',          amount: 88.50, refId: '',      notes: 'Exness & IC Markets Partner Rebate' },
+        { id: 'ac-9', date: relYmd(-8),  categoryType: 'INCOME',  category: 'Trading Withdrawal', amount: 6.00,  refId: 'tx-10', notes: 'XAU Hedge Alpha (600 USC)' },
+        { id: 'ac-10',date: relYmd(-6),  categoryType: 'INCOME',  category: 'Trading Withdrawal', amount: 9.00,  refId: 'tx-12', notes: 'NAS100 Breakout (900 USC)' },
+        { id: 'ac-11',date: relYmd(-4),  categoryType: 'INCOME',  category: 'Trading Withdrawal', amount: 26.00, refId: 'tx-9',  notes: 'EURUSD Grid Master (2,600 USC)' },
+        { id: 'ac-12',date: relYmd(-3),  categoryType: 'INCOME',  category: 'Trading Withdrawal', amount: 35.00, refId: 'tx-7',  notes: 'Gold Scalper + XAU Hedge Sweeps (3,500 USC)' },
+        { id: 'ac-13',date: relYmd(-1),  categoryType: 'INCOME',  category: 'IB Rebate',          amount: 64.00, refId: '',      notes: 'XM Weekly Volume Cashback' }
+      ];
+
+      const rems = [
+        { id: 'rem-1', title: 'Review GoldPulse v3.3 EA parameters before Monday open', type: 'Custom', dueDate: relYmd(2), status: 'Pending', vpsId: '', notes: 'Check trailing stop sensitivity' },
+        { id: 'rem-2', title: 'Re-enable NAS100 Breakout (#773108) after news', type: 'Weekly', dueDate: relYmd(4), status: 'Pending', vpsId: '', notes: 'Verify spread < 15 pts' },
+        { id: 'rem-3', title: 'Export monthly Accounting CSV backup', type: 'Weekly', dueDate: relYmd(7), status: 'Done', vpsId: '', notes: 'Completed last cycle' }
+      ];
+
+      return { Boss_Ledger: boss, MT5_Accounts: accs, Account_Txns: txns, Daily_Logs: logs, Accounting: accEntries, VPS_Servers: vps, Reminders: rems };
+    }
+
+    /***************************************************************************
+     * 6. FINANCIAL ANALYTICS ENGINE
+     ***************************************************************************/
+    function bossMetrics() {
+      let dep = 0, wd = 0, alloc = 0, ret = 0;
+      db.Boss_Ledger.forEach(r => {
+        const a = Number(r.amount) || 0;
+        if (r.type === 'DEPOSIT') dep += a;
+        else if (r.type === 'WITHDRAW') wd += a;
+        else if (r.type === 'ALLOCATE') alloc += a;
+        else if (r.type === 'PROFIT_RETURN') ret += a;
+      });
+      const available = dep + ret - wd - alloc;
+      const mt5EqUsc = db.MT5_Accounts.reduce((s, a) => s + toUsc(accMetrics(a.id).currentBal, a.currency), 0);
+      return { dep, wd, alloc, ret, available, mt5EqUsc, totalEquity: available + mt5EqUsc };
+    }
+
+    function filterRange(arr, range, fromY, toY) {
+      if (!range || range === 'ALL') return arr;
+      const td = todayYmd(), now = new Date();
+      return arr.filter(x => {
+        const d = normDate(x.date); if (!d) return true;
+        if (range === 'TODAY') return d === td;
+        if (range === 'WEEK') return d >= relYmd(-6) && d <= td;
+        if (range === 'MONTH') return d.startsWith(`${now.getFullYear()}-${pad2(now.getMonth() + 1)}`);
+        if (range === 'YEAR') return d.startsWith(`${now.getFullYear()}-`);
+        if (range === 'CUSTOM') return (!fromY || d >= fromY) && (!toY || d <= toY);
+        return true;
+      });
+    }
+
+    function accMetrics(accId, range = 'ALL', fromY = '', toY = '') {
+      const acc = db.MT5_Accounts.find(a => a.id === accId);
+      if (!acc) return null;
+
+      const allTx = db.Account_Txns.filter(t => t.accountId === accId);
+      const allDeps = allTx.filter(t => t.txnType === 'DEPOSIT');
+      const allWds  = allTx.filter(t => t.txnType === 'WITHDRAW');
+      const allLogs = db.Daily_Logs.filter(l => l.accountId === accId);
+
+      const lifeDep = allDeps.length ? allDeps.reduce((s, x) => s + x.amount, 0) : acc.baseCapital;
+      const lifeWd  = allWds.reduce((s, x) => s + x.amount, 0);
+      const lifePnl = allLogs.reduce((s, x) => s + x.pnl, 0);
+      const currentBal = lifeDep + lifePnl - lifeWd;
+
+      const fDeps = filterRange(allDeps, range, fromY, toY);
+      const fWds  = filterRange(allWds, range, fromY, toY);
+      const fLogs = filterRange(allLogs, range, fromY, toY);
+
+      const pDep = range === 'ALL' ? lifeDep : fDeps.reduce((s, x) => s + x.amount, 0);
+      const pWd  = fWds.reduce((s, x) => s + x.amount, 0);
+      const pPnl = fLogs.reduce((s, x) => s + x.pnl, 0);
+
+      const winDays = fLogs.filter(l => l.pnl > 0).length;
+      const lossDays = fLogs.filter(l => l.pnl < 0).length;
+      const totDays = fLogs.length;
+      const winRate = totDays > 0 ? (winDays / totDays) * 100 : 0;
+      const avgDaily = totDays > 0 ? pPnl / totDays : 0;
+      const bestDay = totDays ? Math.max(...fLogs.map(l => l.pnl)) : 0;
+      const worstDay = totDays ? Math.min(...fLogs.map(l => l.pnl)) : 0;
+
+      let maxDdPct = 0, maxDdAmt = 0, maxDdDate = '';
+      allLogs.forEach(l => {
+        if (l.maxDdPct > maxDdPct) { maxDdPct = l.maxDdPct; maxDdAmt = l.maxDdAmt; maxDdDate = l.date; }
+      });
+
+      const baseRec = lifeDep > 0 ? lifeDep : (acc.baseCapital || 1);
+      const recPct = (lifeWd / baseRec) * 100;
+      const isRec = recPct >= 100;
+      const remRec = Math.max(0, baseRec - lifeWd);
+      const houseProfit = Math.max(0, lifeWd - baseRec);
+      const roiPct = baseRec > 0 ? (pPnl / baseRec) * 100 : 0;
+
+      const td = todayYmd();
+      const todayPnl = allLogs.filter(l => normDate(l.date) === td).reduce((s, x) => s + x.pnl, 0);
+      const vps = db.VPS_Servers.find(v => v.id === acc.vpsId);
+
+      return {
+        acc, vps, currentBal, lifeDep, lifeWd, lifePnl, pDep, pWd, pPnl, roiPct,
+        winDays, lossDays, totDays, winRate, avgDaily, bestDay, worstDay,
+        maxDdPct, maxDdAmt, maxDdDate, recPct, isRec, remRec, houseProfit, todayPnl,
+        fDeps, fWds, fLogs
+      };
+    }
+
+    function alertsSummary() {
+      const vpsWarn = db.VPS_Servers.map(v => ({ ...v, days: daysUntil(v.renewalDate) })).filter(v => v.days <= 7).sort((a, b) => a.days - b.days);
+      const loggedToday = db.Daily_Logs.some(l => normDate(l.date) === todayYmd());
+      const pendingRems = db.Reminders.filter(r => r.status !== 'Done');
+      const count = vpsWarn.length + (loggedToday ? 0 : 1) + pendingRems.filter(r => daysUntil(r.dueDate) <= 3).length;
+      return { vpsWarn, loggedToday, pendingRems, count };
+    }
+
+    /***************************************************************************
+     * 7. SHELL, NAVIGATION, AUTH, SETTINGS, THEME & TOASTS
+     ***************************************************************************/
+    function applyTheme() {
+      const html = document.documentElement;
+      const btn = document.getElementById('themeBtn');
+      if (meta.theme === 'dark') {
+        html.classList.add('dark');
+        if (btn) btn.innerHTML = `<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>`;
+      } else {
+        html.classList.remove('dark');
+        if (btn) btn.innerHTML = `<i data-lucide="moon" class="w-4 h-4 text-indigo-600"></i>`;
+      }
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      meta.theme = meta.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(LS_THEME, meta.theme);
+      applyTheme();
+      renderView();
+    }
+
+    function toggleCurrencyFocus() {
+      meta.usdFocus = !meta.usdFocus;
+      localStorage.setItem(LS_CURR, String(meta.usdFocus));
+      renderChrome();
+      renderView();
+      toast(meta.usdFocus ? '💵 Display focus: USD ($)' : '🪙 Display focus: Cent (USC)');
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('drawerBackdrop').classList.toggle('hidden', !open);
+    }
+
+    function toggleSidebarCollapse() {
+      sbCollapsed = !sbCollapsed;
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('lg:w-20', sbCollapsed);
+      sb.classList.toggle('lg:w-64', !sbCollapsed);
+      sb.classList.toggle('xl:w-72', !sbCollapsed);
+      sb.querySelectorAll('.sb-lbl').forEach(el => el.classList.toggle('lg:hidden', sbCollapsed));
+    }
+
+    function toggleMoreSheet(forceClose = false) {
+      const sh = document.getElementById('moreSheet');
+      if (forceClose) sh.classList.add('hidden');
+      else sh.classList.toggle('hidden');
+    }
+
+    function navigate(viewId, accId = null) {
+      currentView = viewId;
+      selectedAccId = viewId === 'account-detail' ? accId : null;
+      toggleDrawer(false);
+      toggleMoreSheet(true);
+      renderChrome();
+      renderView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toast(msg, type = 'success') {
+      const stack = document.getElementById('toastStack');
+      const id = uid('t');
+      const cls = type === 'error' ? 'border-red-500/45 bg-red-950/95 text-red-100'
+        : type === 'warning' ? 'border-amber-500/45 bg-amber-950/95 text-amber-100'
+        : 'border-emerald-500/45 bg-slate-900/95 text-emerald-100';
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `anim-toast pointer-events-auto px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 ${cls}`;
+      el.innerHTML = `<span>${esc(msg)}</span><button onclick="document.getElementById('${id}')?.remove()" class="opacity-60 hover:opacity-100 text-xs">✕</button>`;
+      stack.appendChild(el);
+      setTimeout(() => {
+        const n = document.getElementById(id);
+        if (n) { n.style.opacity = '0'; n.style.transition = 'opacity 0.25s'; setTimeout(() => n.remove(), 250); }
+      }, 3600);
+    }
+
+    function openModal(html, maxW = 'max-w-xl') {
+      const ov = document.getElementById('modalOverlay');
+      const bx = document.getElementById('modalBox');
+      bx.className = `glass-card anim-pop w-full ${maxW} p-5 sm:p-6 my-auto relative`;
+      bx.style.background = 'var(--bg-solid)';
+      bx.innerHTML = html;
+      ov.classList.remove('hidden'); ov.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeModal() {
+      const ov = document.getElementById('modalOverlay');
+      ov.classList.add('hidden'); ov.classList.remove('flex');
+    }
+    document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+
+    function showAuth(errMsg = '') {
+      const ov = document.getElementById('authOverlay');
+      const hardcoded = DEFAULT_SCRIPT_URL && DEFAULT_SCRIPT_URL !== 'PASTE_YOUR_SCRIPT_URL_HERE';
+      document.getElementById('authScriptUrl').value = meta.scriptUrl || (hardcoded ? DEFAULT_SCRIPT_URL : '');
+      document.getElementById('authPin').value = meta.pin || DEFAULT_PIN || '';
+
+      document.getElementById('authTgStatus').innerHTML = meta.userId
+        ? `<span class="text-emerald-400">✅</span><span>Telegram Verified: <strong>${esc(meta.tgName || 'Trader')}</strong> (<span class="num-mono text-cyan-400">ID: ${esc(meta.userId)}</span>)</span>`
+        : `<span class="text-amber-400">💻</span><span>Browser / PWA Access — enter your <strong>Script URL</strong> & <strong>Secret PIN</strong> to unlock Cloud DB.</span>`;
+
+      const errEl = document.getElementById('authError');
+      if (errMsg) { errEl.textContent = errMsg; errEl.classList.remove('hidden'); }
+      else errEl.classList.add('hidden');
+
+      ov.classList.remove('hidden'); ov.classList.add('flex');
+      lucide.createIcons();
+    }
+    function hideAuth() { const ov = document.getElementById('authOverlay'); ov.classList.add('hidden'); ov.classList.remove('flex'); }
+
+    async function handleAuthConnect(e) {
+      e.preventDefault();
+      const url = document.getElementById('authScriptUrl').value.trim();
+      const pin = document.getElementById('authPin').value.trim();
+      const errEl = document.getElementById('authError');
+      const btn = document.getElementById('authBtn');
+      if (!url.startsWith('http')) { errEl.textContent = 'Enter a valid Google Apps Script Web App URL.'; errEl.classList.remove('hidden'); return; }
+      if (!meta.userId && !pin) { errEl.textContent = 'Enter your 4-digit Secret PIN when connecting outside Telegram.'; errEl.classList.remove('hidden'); return; }
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spin-icon inline-block">🔄</span> Connecting & Unlocking...`;
+      meta.scriptUrl = url; meta.pin = pin;
+
+      try {
+        await fetchCloud(false);
+        localStorage.setItem(LS_URL, url);
+        if (pin) localStorage.setItem(LS_PIN, pin);
+        hideAuth();
+      } catch (err) {
+        errEl.textContent = `Connection failed: ${err.message}. Verify URL, PIN, and Apps Script "Anyone" access.`;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="lock-open" class="w-4 h-4"></i> Connect & Unlock Cloud DB`;
+        lucide.createIcons();
+      }
+    }
+
+    function enterDemoMode(resetFresh = false) {
+      meta.mode = 'demo';
+      if (resetFresh) {
+        db = buildDemoDb();
+        localStorage.setItem(LS_DEMO, JSON.stringify(db));
+      } else {
+        try {
+          const saved = localStorage.getItem(LS_DEMO);
+          db = saved ? normalizeDb(JSON.parse(saved)) : buildDemoDb();
+          if (!saved) localStorage.setItem(LS_DEMO, JSON.stringify(db));
+        } catch (e) { db = buildDemoDb(); }
+      }
+      setSyncState('demo');
+      hideAuth();
+      renderChrome();
+      renderView();
+      toast(resetFresh ? '🔄 Demo Data reset to 50,000 USC seed!' : '🟡 Offline Demo Mode Active (50,000 USC Vault)', 'warning');
+    }
+
+    function openSettingsModal() {
+      const isCloud = meta.mode === 'cloud';
+      const curUrl = meta.scriptUrl || (DEFAULT_SCRIPT_URL !== 'PASTE_YOUR_SCRIPT_URL_HERE' ? DEFAULT_SCRIPT_URL : '');
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold flex items-center gap-2">⚙️ Cloud & Security Settings</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-500/15"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-3.5 rounded-2xl border mb-4 flex items-center justify-between text-xs" style="border-color: var(--border-sub); background: var(--bg-elev);">
+          <div>
+            <div class="font-bold">${isCloud ? '🟢 Cloud Live (Google Sheets 7-Tab DB)' : '🟡 Offline Demo Mode'}</div>
+            <div class="mt-0.5" style="color: var(--txt-sec);">${meta.userId ? `Telegram ID: ${esc(meta.userId)}` : 'Browser Mode'}${meta.lastSynced ? ` · Synced ${meta.lastSynced.toLocaleTimeString()}` : ''}</div>
+          </div>
+          ${isCloud ? `<button onclick="closeModal(); manualSync();" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 font-bold">Sync Now</button>` : ''}
+        </div>
+        <form onsubmit="saveSettings(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Google Apps Script Web App URL</label>
+            <input type="url" id="stUrl" required value="${esc(curUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="f-input w-full px-3.5 py-2.5 text-xs num-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">4-Digit Secret PIN</label>
+            <input type="password" id="stPin" value="${esc(meta.pin || '')}" placeholder="e.g. 2026" class="f-input w-full px-3.5 py-2.5 text-sm num-mono" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal(); enterDemoMode(false);" class="px-3 py-2 rounded-xl border text-xs font-bold text-amber-400 hover:bg-amber-500/10" style="border-color: var(--border-sub);">Demo Mode</button>
+              ${!isCloud ? `<button type="button" onclick="closeModal(); enterDemoMode(true);" class="px-3 py-2 rounded-xl border text-xs font-bold text-red-400 hover:bg-red-500/10" style="border-color: var(--border-sub);">Reset Demo</button>` : ''}
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-bold text-xs sm:text-sm shadow-lg">☁️ Save & Sync Cloud</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      meta.scriptUrl = document.getElementById('stUrl').value.trim();
+      meta.pin = document.getElementById('stPin').value.trim();
+      localStorage.setItem(LS_URL, meta.scriptUrl);
+      if (meta.pin) localStorage.setItem(LS_PIN, meta.pin); else localStorage.removeItem(LS_PIN);
+      closeModal();
+      try { await fetchCloud(false); } catch (err) {}
+    }
+
+    function destroyCharts() {
+      Object.values(charts).forEach(c => { try { c.destroy(); } catch (e) {} });
+      charts = {};
+    }
+
+    function chartTheme() {
+      const dark = meta.theme === 'dark';
+      return { text: dark ? '#94A3B8' : '#475569', grid: dark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.07)' };
+    }
+
+    function renderChrome() {
+      const bm = bossMetrics();
+      const al = alertsSummary();
+
+      document.getElementById('sidebarNav').innerHTML = NAV.map(item => {
+        const active = currentView === item.id || (currentView === 'account-detail' && item.id === 'accounts');
+        const badge = item.id === 'reminders' && al.count > 0 ? `<span class="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-500 text-white sb-lbl">${al.count}</span>` : '';
+        return `
+          <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${active ? 'nav-active' : 'hover:bg-slate-500/10'}" style="${active ? '' : 'color: var(--txt-sec);'}">
+            <span class="text-base shrink-0">${item.emoji}</span>
+            <span class="sb-lbl truncate">${item.label}</span>
+            ${badge}
+          </button>`;
+      }).join('');
+
+      // Mobile Bottom Nav: 4 primary tabs + "More" menu for Accounting, VPS, Reminders (all 7 cleanly accessible)
+      const prim = [NAV[0], NAV[1], NAV[2], NAV[3]];
+      const moreIds = ['accounting', 'vps', 'reminders'];
+      const moreActive = moreIds.includes(currentView);
+      document.getElementById('mobileNav').innerHTML = prim.map(item => {
+        const active = currentView === item.id || (currentView === 'account-detail' && item.id === 'accounts');
+        return `
+          <button onclick="navigate('${item.id}')" class="flex flex-col items-center justify-center py-1 px-2 rounded-xl min-w-[56px] transition ${active ? 'text-indigo-400 bg-indigo-500/10' : ''}" style="${active ? '' : 'color: var(--txt-sec);'}">
+            <span class="text-base leading-none mb-1">${item.emoji}</span>
+            <span class="text-[10px] font-bold">${item.short}</span>
+          </button>`;
+      }).join('') + `
+        <button onclick="toggleMoreSheet()" class="relative flex flex-col items-center justify-center py-1 px-2 rounded-xl min-w-[56px] transition ${moreActive ? 'text-indigo-400 bg-indigo-500/10' : ''}" style="${moreActive ? '' : 'color: var(--txt-sec);'}">
+          <span class="text-base leading-none mb-1">⚙️</span>
+          <span class="text-[10px] font-bold">More</span>
+          ${al.count > 0 ? `<span class="absolute top-0.5 right-2.5 w-2 h-2 rounded-full bg-red-500"></span>` : ''}
+        </button>`;
+
+      document.getElementById('moreSheet').innerHTML = NAV.slice(4).map(item => {
+        const active = currentView === item.id;
+        return `
+          <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition ${active ? 'nav-active' : 'hover:bg-slate-500/10'}">
+            <span>${item.emoji}</span><span>${item.label}</span>
+            ${item.id === 'reminders' && al.count > 0 ? `<span class="ml-auto px-1.5 py-0.5 text-[10px] rounded-full bg-red-500 text-white">${al.count}</span>` : ''}
+          </button>`;
+      }).join('');
+
+      document.getElementById('sbBossBal').textContent = fmtVault(bm.available);
+      document.getElementById('sbBossSub').textContent = fmtVaultSub(bm.available);
+
+      if (currentView === 'account-detail' && selectedAccId) {
+        const a = db.MT5_Accounts.find(x => x.id === selectedAccId);
+        document.getElementById('hdrTitle').textContent = `📊 ${a ? a.name : 'Account'} — Deep Dive`;
+        document.getElementById('hdrSub').textContent = a ? `MT5 #${a.mt5Number} · ${a.broker} · ${a.eaName}` : '';
+      } else {
+        const n = NAV.find(x => x.id === currentView) || NAV[0];
+        document.getElementById('hdrTitle').textContent = `${n.emoji} ${n.label}`;
+        document.getElementById('hdrSub').textContent = n.sub;
+      }
+
+      const bb = document.getElementById('bellBadge');
+      bb.textContent = al.count;
+      bb.classList.toggle('hidden', al.count === 0);
+
+      const cb = document.getElementById('currBtn');
+      if (cb) cb.innerHTML = meta.usdFocus
+        ? `<span class="text-emerald-400">USD</span><span class="opacity-40">⇄</span><span class="opacity-60">USC</span>`
+        : `<span class="text-amber-400">USC</span><span class="opacity-40">⇄</span><span class="opacity-60">USD</span>`;
+
+      if (sbCollapsed) document.querySelectorAll('#sidebar .sb-lbl').forEach(el => el.classList.add('lg:hidden'));
+    }
+
+    function renderView() {
+      destroyCharts();
+      const el = document.getElementById('mainContent');
+      try {
+        if (currentView === 'overview') renderOverview(el);
+        else if (currentView === 'boss') renderBoss(el);
+        else if (currentView === 'accounts') renderAccounts(el);
+        else if (currentView === 'account-detail') renderAccountDetail(el, selectedAccId);
+        else if (currentView === 'logger') renderLogger(el);
+        else if (currentView === 'accounting') renderAccounting(el);
+        else if (currentView === 'vps') renderVps(el);
+        else if (currentView === 'reminders') renderReminders(el);
+        else renderOverview(el);
+      } catch (err) {
+        el.innerHTML = `<div class="glass-card p-6 text-red-400 text-sm">Render error: ${esc(err.message)}</div>`;
+      }
+      lucide.createIcons();
+    }
+
+    /***************************************************************************
+     * MODULE 1: 🏠 OVERVIEW DASHBOARD
+     ***************************************************************************/
+    function renderOverview(el) {
+      const bm = bossMetrics();
+      const ms = db.MT5_Accounts.map(a => accMetrics(a.id));
+      const todayPnlUsc = ms.reduce((s, m) => s + toUsc(m.todayPnl, m.acc.currency), 0);
+      const activeCount = db.MT5_Accounts.filter(a => a.status === 'Active').length;
+      const al = alertsSummary();
+
+      const recent = [
+        ...db.Daily_Logs.map(l => ({ kind: 'DAILY', date: l.date, time: l.time, accId: l.accountId, val: l.pnl, info: `DD -${l.maxDdPct}% · ${l.notes || 'Daily P&L'}` })),
+        ...db.Account_Txns.map(t => ({ kind: t.txnType, date: t.date, time: t.time, accId: t.accountId, val: t.amount, info: `${t.periodTag} · ${t.destination}` }))
+      ].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)).slice(0, 6);
+
+      el.innerHTML = `
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button onclick="flt.logTab='daily'; navigate('logger');" class="glass-card glass-hover p-3 flex items-center justify-center gap-2 text-xs font-bold text-cyan-400 border-cyan-500/25">⚡ + Log Daily P&L</button>
+          <button onclick="openAccountModal()" class="glass-card glass-hover p-3 flex items-center justify-center gap-2 text-xs font-bold text-indigo-400 border-indigo-500/25">💳 + New Account</button>
+          <button onclick="openBossModal('DEPOSIT')" class="glass-card glass-hover p-3 flex items-center justify-center gap-2 text-xs font-bold text-amber-400 border-amber-500/25">👑 + Add Boss Fund</button>
+        </div>
+
+        <!-- 6 KPI Bento Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div class="glass-card glass-hover p-5 relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-amber-500/12 blur-xl"></div>
+            <div class="flex items-center justify-between mb-1.5"><span class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">👑 Total Boss Equity</span><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-400">TOTAL</span></div>
+            <div class="num-mono text-2xl sm:text-3xl font-extrabold">${fmtVault(bm.totalEquity)}</div>
+            <div class="num-mono text-xs mt-1" style="color: var(--txt-sec);">${fmtVaultSub(bm.totalEquity)}</div>
+          </div>
+
+          <div onclick="navigate('boss')" class="glass-card glass-hover p-5 cursor-pointer">
+            <div class="flex items-center justify-between mb-1.5"><span class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">🏦 Available Vault Balance</span><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-400">FREE POOL</span></div>
+            <div class="num-mono text-2xl sm:text-3xl font-extrabold text-amber-400">${fmtVault(bm.available)}</div>
+            <div class="num-mono text-xs mt-1" style="color: var(--txt-sec);">${fmtVaultSub(bm.available)}</div>
+          </div>
+
+          <div class="glass-card glass-hover p-5">
+            <div class="flex items-center justify-between mb-1.5"><span class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">📤 Allocated Capital</span><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-500/15 text-indigo-400">${db.MT5_Accounts.length} ACCTS</span></div>
+            <div class="num-mono text-2xl sm:text-3xl font-extrabold text-indigo-400">${fmtVault(bm.alloc)}</div>
+            <div class="num-mono text-xs mt-1" style="color: var(--txt-sec);">MT5 Live Equity: ${fmtVault(bm.mt5EqUsc)}</div>
+          </div>
+
+          <div class="glass-card glass-hover p-5">
+            <div class="flex items-center justify-between mb-1.5"><span class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">⚡ Today's Net P&L</span><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${todayPnlUsc >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'}">${todayPnlUsc >= 0 ? 'PROFIT' : 'LOSS'}</span></div>
+            <div class="num-mono text-2xl sm:text-3xl font-extrabold ${todayPnlUsc >= 0 ? 'text-emerald-400' : 'text-red-400'}">${fmtVault(todayPnlUsc, true)}</div>
+            <div class="num-mono text-xs mt-1" style="color: var(--txt-sec);">${fmtVaultSub(todayPnlUsc)}</div>
+          </div>
+
+          <div onclick="navigate('accounts')" class="glass-card glass-hover p-5 cursor-pointer">
+            <div class="flex items-center justify-between mb-1.5"><span class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">🤖 Active EAs</span><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-400">LIVE</span></div>
+            <div class="num-mono text-2xl sm:text-3xl font-extrabold">${activeCount} <span class="text-base font-semibold" style="color: var(--txt-sec);">/ ${db.MT5_Accounts.length}</span></div>
+            <div class="text-xs mt-1 text-emerald-400 font-semibold">🛡️ ${ms.filter(x => x.isRec).length} Accounts 100% Recovered</div>
+          </div>
+
+          <div onclick="navigate('reminders')" class="glass-card glass-hover p-5 cursor-pointer">
+            <div class="flex items-center justify-between mb-1.5"><span class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">🔔 Urgent Alerts</span><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${al.count > 0 ? 'bg-red-500/15 text-red-400' : 'bg-emerald-500/15 text-emerald-400'}">${al.count > 0 ? 'ACTION' : 'CLEAR'}</span></div>
+            <div class="num-mono text-2xl sm:text-3xl font-extrabold ${al.count > 0 ? 'text-red-400' : 'text-emerald-400'}">${al.count} <span class="text-base font-semibold" style="color: var(--txt-sec);">Pending</span></div>
+            <div class="text-xs mt-1" style="color: var(--txt-sec);">${al.vpsWarn.length} VPS Due · ${al.loggedToday ? 'Today Logged ✅' : 'Today P&L Missing'}</div>
+          </div>
+        </div>
+
+        <!-- Portfolio Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="glass-card p-5 lg:col-span-7">
+            <h3 class="font-bold text-base">📈 Portfolio Cumulative Equity Curve</h3>
+            <p class="text-xs mb-3" style="color: var(--txt-sec);">Combined cumulative trading growth (USC)</p>
+            <div class="relative h-64 w-full"><canvas id="ovEqChart"></canvas></div>
+          </div>
+          <div class="glass-card p-5 lg:col-span-5">
+            <h3 class="font-bold text-base">📊 Daily P&L Bar Chart</h3>
+            <p class="text-xs mb-3" style="color: var(--txt-sec);">Net profit & loss per session across all EAs</p>
+            <div class="relative h-64 w-full"><canvas id="ovBarChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent Activity Feed -->
+        <div class="glass-card p-5">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="font-bold text-base">⚡ Recent Activity Feed</h3>
+            <button onclick="navigate('logger')" class="text-xs font-bold text-indigo-400 hover:underline">Open Logger →</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            ${recent.length === 0 ? `<p class="text-xs col-span-full text-center py-6" style="color: var(--txt-mut);">No activity logged yet.</p>` : recent.map(ev => {
+              const a = db.MT5_Accounts.find(x => x.id === ev.accId);
+              const curr = a?.currency || 'USC';
+              const valTxt = ev.kind === 'DAILY' ? fmtAcc(ev.val, curr, true) : (ev.kind === 'WITHDRAW' ? `WD ${fmtAcc(ev.val, curr)}` : `DEP +${fmtAcc(ev.val, curr)}`);
+              const col = ev.kind === 'DAILY' ? (ev.val >= 0 ? 'text-emerald-400' : 'text-red-400') : (ev.kind === 'WITHDRAW' ? 'text-emerald-400' : 'text-amber-400');
+              return `
+                <div onclick="navigate('account-detail','${ev.accId}')" class="p-3.5 rounded-2xl border cursor-pointer hover:border-indigo-400/50 transition" style="border-color: var(--border-sub); background: var(--bg-elev); border-left: 3px solid ${a?.color || '#6366F1'};">
+                  <div class="flex items-center justify-between text-xs"><span class="font-bold truncate">${esc(a?.name || 'Account')}</span><span class="num-mono text-[10px]" style="color: var(--txt-mut);">${fmtShort(ev.date)} ${esc(ev.time)}</span></div>
+                  <div class="num-mono text-sm font-extrabold mt-1 ${col}">${valTxt}</div>
+                  <div class="text-[11px] truncate mt-0.5" style="color: var(--txt-sec);">${esc(ev.info)}</div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      // Render Overview Charts
+      const ct = chartTheme();
+      const accMap = Object.fromEntries(db.MT5_Accounts.map(a => [a.id, a]));
+      const byDay = {};
+      db.Daily_Logs.forEach(l => {
+        const d = normDate(l.date); if (!d) return;
+        byDay[d] = (byDay[d] || 0) + toUsc(l.pnl, accMap[l.accountId]?.currency || 'USC');
+      });
+      const days = Object.keys(byDay).sort();
+      const labels = days.map(fmtShort);
+      const daily = days.map(d => byDay[d]);
+      let cum = 0; const cumData = daily.map(v => (cum += v));
+
+      const c1 = document.getElementById('ovEqChart')?.getContext('2d');
+      if (c1) {
+        const g = c1.createLinearGradient(0, 0, 0, 250);
+        g.addColorStop(0, 'rgba(16,185,129,0.34)'); g.addColorStop(1, 'rgba(16,185,129,0)');
+        charts.ovEq = new Chart(c1, {
+          type: 'line',
+          data: { labels, datasets: [{ data: cumData, borderColor: '#10B981', backgroundColor: g, fill: true, borderWidth: 2.5, tension: 0.35, pointRadius: 3 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 10 } } }, y: { grid: { color: ct.grid }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 10 } } } } }
+        });
+      }
+      const c2 = document.getElementById('ovBarChart')?.getContext('2d');
+      if (c2) {
+        charts.ovBar = new Chart(c2, {
+          type: 'bar',
+          data: { labels, datasets: [{ data: daily, backgroundColor: daily.map(v => v >= 0 ? 'rgba(16,185,129,0.82)' : 'rgba(239,68,68,0.82)'), borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 10 } } }, y: { grid: { color: ct.grid }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 10 } } } } }
+        });
+      }
+    }
+
+    /***************************************************************************
+     * MODULE 2: 👑 BOSS ACCOUNT VAULT
+     ***************************************************************************/
+    function renderBoss(el) {
+      const bm = bossMetrics();
+      const rows = [...db.Boss_Ledger]
+        .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))
+        .filter(r => {
+          if (flt.bossType !== 'ALL' && r.type !== flt.bossType) return false;
+          if (flt.bossQ) {
+            const q = flt.bossQ.toLowerCase();
+            return r.accountRef.toLowerCase().includes(q) || r.notes.toLowerCase().includes(q) || r.date.includes(q);
+          }
+          return true;
+        });
+
+      const badge = t => ({
+        DEPOSIT:       `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-400">👑 DEPOSIT</span>`,
+        WITHDRAW:      `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-500/15 text-red-400">💸 WITHDRAW</span>`,
+        ALLOCATE:      `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/15 text-indigo-400">📤 ALLOCATE</span>`,
+        PROFIT_RETURN: `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-400">📥 PROFIT_RETURN</span>`
+      }[t] || esc(t));
+
+      el.innerHTML = `
+        <div class="glass-card p-6 relative overflow-hidden border-amber-500/35" style="background: linear-gradient(135deg, rgba(245,158,11,0.14), var(--bg-card));">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-400 text-[11px] font-extrabold mb-2">👑 MASTER BOSS VAULT</span>
+              <div class="flex flex-wrap items-baseline gap-3">
+                <span class="num-mono text-3xl sm:text-4xl font-extrabold text-amber-400">${fmtVault(bm.available)}</span>
+                <span class="num-mono text-sm font-semibold" style="color: var(--txt-sec);">${fmtVaultSub(bm.available)}</span>
+              </div>
+              <p class="text-[11px] mt-2 num-mono" style="color: var(--txt-sec);">Deposits (${fmtVault(bm.dep)}) + Returns (${fmtVault(bm.ret)}) − Withdrawals (${fmtVault(bm.wd)}) − Allocated (${fmtVault(bm.alloc)})</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="openBossModal('DEPOSIT')" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg flex items-center gap-2">➕ Add Main Money</button>
+              <button onclick="openBossModal('WITHDRAW')" class="px-4 py-3 rounded-2xl bg-red-500/15 border border-red-500/40 text-red-400 font-bold text-sm flex items-center gap-2">➖ Withdraw Main Money</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">👑 Total Boss Equity</div><div class="num-mono text-2xl font-extrabold mt-1">${fmtVault(bm.totalEquity)}</div><div class="num-mono text-xs mt-0.5" style="color: var(--txt-mut);">${fmtVaultSub(bm.totalEquity)}</div></div>
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">🏦 Total Deposited</div><div class="num-mono text-2xl font-extrabold text-amber-400 mt-1">${fmtVault(bm.dep)}</div><div class="num-mono text-xs mt-0.5" style="color: var(--txt-mut);">${fmtVaultSub(bm.dep)}</div></div>
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">📤 Allocated to MT5</div><div class="num-mono text-2xl font-extrabold text-indigo-400 mt-1">${fmtVault(bm.alloc)}</div><div class="num-mono text-xs mt-0.5" style="color: var(--txt-mut);">${fmtVaultSub(bm.alloc)}</div></div>
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">📥 Profit Returned</div><div class="num-mono text-2xl font-extrabold text-emerald-400 mt-1">+${fmtVault(bm.ret)}</div><div class="num-mono text-xs mt-0.5" style="color: var(--txt-mut);">${fmtVaultSub(bm.ret)}</div></div>
+        </div>
+
+        <div class="glass-card p-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <h3 class="font-bold text-base">📜 Timestamped Boss Ledger (${rows.length})</h3>
+            <div class="flex flex-wrap gap-2">
+              <input type="text" value="${esc(flt.bossQ)}" oninput="flt.bossQ=this.value; renderView();" placeholder="Search ref, notes, date..." class="f-input px-3 py-2 text-xs w-44" />
+              <select onchange="flt.bossType=this.value; renderView();" class="f-input px-3 py-2 text-xs">
+                <option value="ALL" ${flt.bossType==='ALL'?'selected':''}>All Types</option>
+                <option value="DEPOSIT" ${flt.bossType==='DEPOSIT'?'selected':''}>DEPOSIT</option>
+                <option value="WITHDRAW" ${flt.bossType==='WITHDRAW'?'selected':''}>WITHDRAW</option>
+                <option value="ALLOCATE" ${flt.bossType==='ALLOCATE'?'selected':''}>ALLOCATE</option>
+                <option value="PROFIT_RETURN" ${flt.bossType==='PROFIT_RETURN'?'selected':''}>PROFIT_RETURN</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-sub);">
+            <table class="w-full text-left border-collapse min-w-[640px]">
+              <thead><tr class="text-[11px] uppercase border-b" style="background: var(--bg-elev); border-color: var(--border-sub); color: var(--txt-sec);"><th class="py-3 px-4">Date & Time</th><th class="py-3 px-4">Type</th><th class="py-3 px-4">Account / Source</th><th class="py-3 px-4">Notes</th><th class="py-3 px-4 text-right">Amount</th></tr></thead>
+              <tbody class="divide-y text-xs" style="border-color: var(--border-sub);">
+                ${rows.length === 0 ? `<tr><td colspan="5" class="py-8 text-center" style="color: var(--txt-mut);">No Boss Ledger entries.</td></tr>` : rows.map(r => {
+                  const pos = r.type === 'DEPOSIT' || r.type === 'PROFIT_RETURN';
+                  return `<tr class="hover:bg-slate-500/5" style="border-color: var(--border-sub);"><td class="py-3 px-4 num-mono whitespace-nowrap" style="color: var(--txt-sec);">${fmtDate(r.date)} · ${esc(r.time)}</td><td class="py-3 px-4 whitespace-nowrap">${badge(r.type)}</td><td class="py-3 px-4 font-semibold">${esc(r.accountRef || '-')}</td><td class="py-3 px-4" style="color: var(--txt-sec);">${esc(r.notes || '-')}</td><td class="py-3 px-4 text-right num-mono font-bold whitespace-nowrap ${pos ? 'text-emerald-400' : 'text-red-400'}">${pos ? '+' : '-'}${fmtVault(r.amount)}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openBossModal(type) {
+      const isDep = type === 'DEPOSIT';
+      const bm = bossMetrics();
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold">${isDep ? '👑 Add Main Money (Daily / Monthly)' : '💸 Withdraw Main Money'}</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-500/15"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="submitBoss(event,'${type}')" class="space-y-4">
+          <div class="p-3 rounded-xl border text-xs flex justify-between" style="border-color: var(--border-sub); background: var(--bg-elev);"><span style="color: var(--txt-sec);">Available Vault:</span><span class="num-mono font-bold text-amber-400">${fmtVault(bm.available)} (${fmtVaultSub(bm.available)})</span></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Amount (USC) *</label><input type="number" step="0.01" min="1" required id="bmAmt" placeholder="e.g. 50000" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Date *</label><input type="date" required id="bmDate" value="${todayYmd()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Time *</label><input type="time" required id="bmTime" value="${nowHm()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">${isDep ? 'Source / Schedule *' : 'Destination *'}</label><input type="text" required id="bmRef" placeholder="${isDep ? 'Monthly Deposit / Bank / USDT' : 'Personal Bank / Crypto Wallet'}" class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Notes</label><input type="text" id="bmNotes" placeholder="Optional note..." class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border text-sm font-semibold" style="border-color: var(--border-sub);">Cancel</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl font-extrabold text-sm ${isDep ? 'bg-amber-500 text-slate-950' : 'bg-red-500 text-white'}">${isDep ? '✅ Add Fund' : '✅ Withdraw'}</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitBoss(e, type) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('bmAmt').value);
+      if (type === 'WITHDRAW' && amount > bossMetrics().available) return toast('Insufficient Available Vault balance', 'error');
+      const rec = { id: uid('bl'), date: document.getElementById('bmDate').value, time: document.getElementById('bmTime').value, type, amount, accountRef: document.getElementById('bmRef').value.trim(), notes: document.getElementById('bmNotes').value.trim() };
+      closeModal();
+      await commitOps([{ action: 'append', table: 'Boss_Ledger', record: rec }], () => db.Boss_Ledger.push(rec), type === 'DEPOSIT' ? `👑 Added ${fmtVault(amount)} to Boss Vault!` : `💸 Withdrew ${fmtVault(amount)} from Boss Vault!`);
+    }
+
+    /***************************************************************************
+     * MODULE 3: 💳 ALL MT5 ACCOUNTS & INDIVIDUAL DEEP-DIVE ANALYTICS
+     ***************************************************************************/
+    function accountCardHtml(m) {
+      const { acc, vps, currentBal, todayPnl, lifeDep, lifeWd, recPct, isRec, maxDdPct } = m;
+      const stCls = { Active: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', Paused: 'bg-amber-500/15 text-amber-400 border-amber-500/30', Blown: 'bg-red-500/15 text-red-400 border-red-500/30', Archived: 'bg-slate-500/15 text-slate-400 border-slate-500/30' }[acc.status] || '';
+      return `
+        <div onclick="navigate('account-detail','${acc.id}')" class="glass-card glass-hover cursor-pointer overflow-hidden relative flex flex-col justify-between group" style="border-left: 4px solid ${acc.color};">
+          <div class="h-14 absolute inset-x-0 top-0 pointer-events-none opacity-20" style="background: linear-gradient(180deg,${acc.color},transparent);"></div>
+          <div class="p-4 sm:p-5 relative z-10 flex-1 flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${acc.color};box-shadow:0 0 8px ${acc.color};"></span><h4 class="font-bold text-base truncate group-hover:text-indigo-400 transition">${esc(acc.name)}</h4></div>
+                <div class="text-xs num-mono mt-0.5" style="color: var(--txt-sec);">#${esc(acc.mt5Number)} · <span class="font-sans">${esc(acc.broker)}</span></div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border ${stCls}">${esc(acc.status)}</span>
+                <button onclick="event.stopPropagation(); openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-slate-500/20" title="Edit Account"><i data-lucide="pencil" class="w-3.5 h-3.5" style="color: var(--txt-sec);"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 my-1.5 p-3 rounded-2xl" style="background: var(--bg-elev);">
+              <div><div class="text-[10px] uppercase font-semibold" style="color: var(--txt-mut);">Balance</div><div class="num-mono text-base font-extrabold mt-0.5">${fmtAcc(currentBal, acc.currency)}</div></div>
+              <div class="text-right"><div class="text-[10px] uppercase font-semibold" style="color: var(--txt-mut);">Today | Max DD</div><div class="num-mono text-xs font-bold mt-1"><span class="${todayPnl>=0?'text-emerald-400':'text-red-400'}">${fmtAcc(todayPnl, acc.currency, true)}</span> <span class="opacity-40">|</span> <span class="${maxDdPct>15?'text-red-400':'text-amber-400'}">-${maxDdPct.toFixed(1)}%</span></div></div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 my-2">
+              <span class="px-2 py-0.5 rounded-md text-[11px] border" style="border-color: var(--border-sub); background: var(--bg-elev);">🖥️ ${esc(vps ? vps.alias : 'No VPS')}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] border" style="border-color: var(--border-sub); background: var(--bg-elev);">🤖 ${esc(acc.eaName)}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] border" style="border-color: var(--border-sub); background: var(--bg-elev);">⚡ ${esc(acc.strategy)}</span>
+            </div>
+            <div class="mt-auto pt-3 border-t" style="border-color: var(--border-sub);">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-bold ${isRec ? 'text-emerald-400' : ''}" style="${isRec ? '' : 'color: var(--txt-sec);'}">${isRec ? '🛡️ RECOVERED — HOUSE MONEY' : '🎯 Capital Recovery'}</span>
+                <span class="num-mono font-extrabold ${isRec ? 'text-emerald-400' : 'text-indigo-400'}">${recPct.toFixed(1)}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full overflow-hidden bg-slate-700/40"><div class="h-full rounded-full" style="width:${Math.min(100, Math.max(0, recPct))}%; background:${isRec ? 'linear-gradient(90deg,#10B981,#34D399)' : `linear-gradient(90deg,${acc.color},#6366F1)`};"></div></div>
+              <div class="flex justify-between mt-1.5 text-[11px] num-mono" style="color: var(--txt-mut);"><span>Dep: ${fmtAcc(lifeDep, acc.currency)}</span><span>WD: ${fmtAcc(lifeWd, acc.currency)}</span></div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderAccounts(el) {
+      const allM = db.MT5_Accounts.map(a => accMetrics(a.id));
+      const eas = [...new Set(db.MT5_Accounts.map(a => a.eaName).filter(Boolean))];
+      const list = allM.filter(m => {
+        const a = m.acc;
+        if (flt.accStatus !== 'ALL' && a.status !== flt.accStatus) return false;
+        if (flt.accVps !== 'ALL' && a.vpsId !== flt.accVps) return false;
+        if (flt.accEa !== 'ALL' && a.eaName !== flt.accEa) return false;
+        if (flt.accRec === 'RECOVERED' && !m.isRec) return false;
+        if (flt.accRec === 'IN_RECOVERY' && m.isRec) return false;
+        if (flt.accQ) {
+          const q = flt.accQ.toLowerCase();
+          return a.name.toLowerCase().includes(q) || a.mt5Number.toLowerCase().includes(q) || a.eaName.toLowerCase().includes(q) || a.strategy.toLowerCase().includes(q) || a.broker.toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      el.innerHTML = `
+        <div class="glass-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div><h3 class="font-bold text-lg">💳 All MT5 Accounts (${list.length})</h3><p class="text-xs" style="color: var(--txt-sec);">Click any account card to launch Lifetime Deep-Dive Analytics</p></div>
+            <button onclick="openAccountModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-bold text-sm shadow-lg">+ New MT5 Account</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <input type="text" value="${esc(flt.accQ)}" oninput="flt.accQ=this.value; renderView();" placeholder="🔍 Search name, MT5 #, strategy..." class="f-input px-3 py-2 text-xs" />
+            <select onchange="flt.accStatus=this.value; renderView();" class="f-input px-3 py-2 text-xs">
+              <option value="ALL">All Statuses</option>
+              ${['Active','Paused','Blown','Archived'].map(s => `<option value="${s}" ${flt.accStatus===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+            <select onchange="flt.accVps=this.value; renderView();" class="f-input px-3 py-2 text-xs">
+              <option value="ALL">All VPS</option>
+              ${db.VPS_Servers.map(v => `<option value="${v.id}" ${flt.accVps===v.id?'selected':''}>🖥️ ${esc(v.alias)}</option>`).join('')}
+            </select>
+            <select onchange="flt.accEa=this.value; renderView();" class="f-input px-3 py-2 text-xs">
+              <option value="ALL">All EAs</option>
+              ${eas.map(e => `<option value="${esc(e)}" ${flt.accEa===e?'selected':''}>🤖 ${esc(e)}</option>`).join('')}
+            </select>
+            <select onchange="flt.accRec=this.value; renderView();" class="f-input px-3 py-2 text-xs">
+              <option value="ALL">All Recovery</option>
+              <option value="RECOVERED" ${flt.accRec==='RECOVERED'?'selected':''}>🛡️ 100% Recovered</option>
+              <option value="IN_RECOVERY" ${flt.accRec==='IN_RECOVERY'?'selected':''}>🎯 In Recovery</option>
+            </select>
+          </div>
+        </div>
+        ${list.length === 0 ? `<div class="glass-card p-10 text-center"><div class="text-4xl mb-2">💳</div><p class="font-bold">No MT5 accounts match</p></div>` : `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">${list.map(accountCardHtml).join('')}</div>`}
+      `;
+    }
+
+    function openAccountModal(editId = null) {
+      const a = editId ? db.MT5_Accounts.find(x => x.id === editId) : null;
+      const bm = bossMetrics();
+      const col = a ? a.color : COLORS[db.MT5_Accounts.length % COLORS.length].hex;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold">${a ? '✏️ Edit MT5 Account' : '➕ New MT5 Account'}</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-500/15"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="submitAccount(event,'${editId || ''}')" class="space-y-3.5">
+          ${!a ? `<div class="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs flex justify-between"><span class="text-amber-300 font-semibold">👑 Available Boss Vault:</span><span class="num-mono font-bold text-amber-400">${fmtVault(bm.available)}</span></div>`
+               : `<div class="p-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-xs text-indigo-300">ℹ️ Edits append a timestamped diff into permanent <strong>Edit History</strong>.</div>`}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Account Name *</label><input type="text" required id="afName" value="${esc(a?.name || '')}" placeholder="Gold Scalper 02" class="f-input w-full px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">MT5 Account # *</label><input type="text" required id="afMt5" value="${esc(a?.mt5Number || '')}" placeholder="884512" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Broker *</label><input type="text" required id="afBroker" value="${esc(a?.broker || '')}" placeholder="Exness / XM" class="f-input w-full px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Currency *</label><select id="afCurr" class="f-input w-full px-3 py-2 text-sm num-mono" ${a?'disabled':''}><option value="USC" ${a?.currency==='USC'?'selected':''}>USC (Cent)</option><option value="USD" ${a?.currency==='USD'?'selected':''}>USD ($)</option></select></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Status</label><select id="afStatus" class="f-input w-full px-3 py-2 text-sm">${['Active','Paused','Blown','Archived'].map(s => `<option value="${s}" ${a?.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+          </div>
+          ${!a ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Base Capital *</label><input type="number" step="0.01" min="1" required id="afBase" placeholder="5000" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+              <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Created Date *</label><input type="date" required id="afCreated" value="${todayYmd()}" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+            </div>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer" style="border-color: var(--border-sub); background: var(--bg-elev);"><input type="checkbox" id="afDeduct" checked class="w-4 h-4 accent-amber-500" /><span class="text-xs font-semibold">Deduct Base Capital from Boss Vault (Batch POST)</span></label>
+          ` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">VPS Server</label><select id="afVps" class="f-input w-full px-3 py-2 text-sm"><option value="">-- Unassigned --</option>${db.VPS_Servers.map(v => `<option value="${v.id}" ${a?.vpsId===v.id?'selected':''}>${esc(v.alias)} (${esc(v.provider)})</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Terminal Name *</label><input type="text" required id="afTerm" value="${esc(a?.terminal || '')}" placeholder="MT5-Term-01" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">EA Name *</label><input type="text" required id="afEa" value="${esc(a?.eaName || '')}" placeholder="GoldPulse v3.2" class="f-input w-full px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Strategy *</label><input type="text" required id="afStrat" value="${esc(a?.strategy || '')}" placeholder="Grid Hedge / Scalping" class="f-input w-full px-3 py-2 text-sm" /></div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" style="color: var(--txt-sec);">Color Swatch</label>
+            <input type="hidden" id="afColor" value="${col}" />
+            <div class="flex flex-wrap gap-2" id="afSwatches">${COLORS.map(c => `<button type="button" onclick="pickColor('${c.hex}')" data-hex="${c.hex}" class="w-8 h-8 rounded-xl transition flex items-center justify-center ${c.hex===col?'ring-2 ring-white scale-110':''}" style="background:${c.hex};">${c.hex===col?'<span class="text-white text-xs font-bold">✓</span>':''}</button>`).join('')}</div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border text-sm font-semibold" style="border-color: var(--border-sub);">Cancel</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-extrabold text-sm">${a ? '✅ Save Changes' : '🚀 Create Account'}</button>
+          </div>
+        </form>
+      `, 'max-w-2xl');
+    }
+
+    function pickColor(hex) {
+      document.getElementById('afColor').value = hex;
+      document.querySelectorAll('#afSwatches button').forEach(b => {
+        const hit = b.dataset.hex === hex;
+        b.classList.toggle('ring-2', hit); b.classList.toggle('ring-white', hit); b.classList.toggle('scale-110', hit);
+        b.innerHTML = hit ? '<span class="text-white text-xs font-bold">✓</span>' : '';
+      });
+    }
+
+    async function submitAccount(e, editId) {
+      e.preventDefault();
+      const name = document.getElementById('afName').value.trim();
+      const mt5Number = document.getElementById('afMt5').value.trim();
+      const broker = document.getElementById('afBroker').value.trim();
+      const currency = document.getElementById('afCurr').value;
+      const status = document.getElementById('afStatus').value;
+      const vpsId = document.getElementById('afVps').value;
+      const terminal = document.getElementById('afTerm').value.trim();
+      const eaName = document.getElementById('afEa').value.trim();
+      const strategy = document.getElementById('afStrat').value.trim();
+      const color = document.getElementById('afColor').value;
+
+      if (editId) {
+        const cur = db.MT5_Accounts.find(x => x.id === editId); if (!cur) return;
+        const diffs = [];
+        if (cur.name !== name) diffs.push(`Name: ${cur.name} → ${name}`);
+        if (cur.mt5Number !== mt5Number) diffs.push(`MT5 #: ${cur.mt5Number} → ${mt5Number}`);
+        if (cur.status !== status) diffs.push(`Status: ${cur.status} → ${status}`);
+        if (cur.eaName !== eaName) diffs.push(`EA: ${cur.eaName} → ${eaName}`);
+        if (cur.strategy !== strategy) diffs.push(`Strategy: ${cur.strategy} → ${strategy}`);
+        if (cur.vpsId !== vpsId) diffs.push(`VPS reassigned`);
+        if (cur.terminal !== terminal) diffs.push(`Terminal: ${cur.terminal} → ${terminal}`);
+        if (cur.broker !== broker) diffs.push(`Broker: ${cur.broker} → ${broker}`);
+
+        const updated = { ...cur, name, mt5Number, broker, status, vpsId, terminal, eaName, strategy, color, editHistory: [{ date: todayYmd(), changes: diffs.length ? diffs.join(' | ') : 'Updated color' }, ...cur.editHistory] };
+        closeModal();
+        await commitOps([{ action: 'update', table: 'MT5_Accounts', record: updated }], () => {
+          const i = db.MT5_Accounts.findIndex(x => x.id === editId); if (i >= 0) db.MT5_Accounts[i] = updated;
+        }, `✅ Updated ${name} & synced Edit History!`);
+      } else {
+        const baseCapital = parseFloat(document.getElementById('afBase').value);
+        const createdAt = document.getElementById('afCreated').value;
+        const deduct = document.getElementById('afDeduct').checked;
+        const uscEq = toUsc(baseCapital, currency);
+        if (deduct && uscEq > bossMetrics().available) return toast(`Insufficient Boss Vault (${fmtVault(bossMetrics().available)} free)`, 'error');
+
+        const newId = uid('acc');
+        const newAcc = { id: newId, name, mt5Number, broker, currency, color, baseCapital, createdAt, vpsId, terminal, eaName, strategy, status, editHistory: [{ date: createdAt, changes: `Created with ${fmtAcc(baseCapital, currency)}${deduct ? ' (Allocated from Boss Vault)' : ''}` }] };
+        const initTx = { id: uid('tx'), date: createdAt, time: nowHm(), accountId: newId, txnType: 'DEPOSIT', amount: baseCapital, periodTag: 'Initial', destination: deduct ? 'Boss Vault' : 'External', notes: 'Initial Base Capital' };
+        const bossRec = deduct ? { id: uid('bl'), date: createdAt, time: nowHm(), type: 'ALLOCATE', amount: uscEq, accountRef: `${name} (#${mt5Number})`, notes: `Base capital for ${eaName}` } : null;
+
+        const ops = [{ action: 'append', table: 'MT5_Accounts', record: newAcc }, { action: 'append', table: 'Account_Txns', record: initTx }];
+        if (bossRec) ops.push({ action: 'append', table: 'Boss_Ledger', record: bossRec });
+
+        closeModal();
+        const ok = await commitOps(ops, () => {
+          db.MT5_Accounts.push(newAcc); db.Account_Txns.push(initTx); if (bossRec) db.Boss_Ledger.push(bossRec);
+        }, `🚀 Created ${name} & batch-synced!`);
+        if (ok) navigate('account-detail', newId);
+      }
+    }
+
+    function renderAccountDetail(el, accId) {
+      const m = accMetrics(accId, flt.detRange, flt.detFrom, flt.detTo);
+      if (!m) { navigate('accounts'); return; }
+      const { acc, vps, currentBal, pDep, pWd, pPnl, roiPct, lifeDep, lifeWd, winDays, totDays, winRate, avgDaily, bestDay, worstDay, maxDdPct, maxDdAmt, maxDdDate, recPct, isRec, remRec, houseProfit, fDeps, fWds, fLogs } = m;
+      const r = 46, circ = 2 * Math.PI * r, off = circ - (Math.min(100, Math.max(0, recPct)) / 100) * circ;
+
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button onclick="navigate('accounts')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold hover:bg-slate-500/10" style="border-color: var(--border-sub);"><i data-lucide="arrow-left" class="w-4 h-4"></i> All Accounts</button>
+          <div class="flex gap-2">
+            <button onclick="openAccountModal('${acc.id}')" class="px-3.5 py-2 rounded-xl border text-xs font-bold hover:bg-slate-500/10" style="border-color: var(--border-sub);">✏️ Edit Account</button>
+            <button onclick="navigate('logger')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white text-xs font-bold">+ Log P&L / WD</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-5 relative overflow-hidden" style="border-left: 5px solid ${acc.color};">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl sm:text-2xl font-extrabold">${esc(acc.name)}</h2>
+                <span class="num-mono text-xs font-bold px-2.5 py-1 rounded-lg border" style="border-color:${acc.color}66; color:${acc.color}; background:${acc.color}18;">#${esc(acc.mt5Number)}</span>
+                <span class="num-mono text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-500/15">${esc(acc.currency)}</span>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${acc.status==='Active'?'bg-emerald-500/15 text-emerald-400':'bg-amber-500/15 text-amber-400'}">${esc(acc.status)}</span>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-2.5 text-xs">
+                <span class="px-2.5 py-1 rounded-xl border" style="border-color: var(--border-sub); background: var(--bg-elev);">🏦 ${esc(acc.broker)}</span>
+                <span class="px-2.5 py-1 rounded-xl border" style="border-color: var(--border-sub); background: var(--bg-elev);">🖥️ ${esc(vps ? vps.alias : 'No VPS')} (${esc(acc.terminal)})</span>
+                <span class="px-2.5 py-1 rounded-xl border" style="border-color: var(--border-sub); background: var(--bg-elev);">🤖 ${esc(acc.eaName)}</span>
+                <span class="px-2.5 py-1 rounded-xl border" style="border-color: var(--border-sub); background: var(--bg-elev);">⚡ ${esc(acc.strategy)}</span>
+              </div>
+            </div>
+            <div class="lg:text-right"><div class="text-[10px] uppercase font-bold" style="color: var(--txt-mut);">Created</div><div class="num-mono text-xs font-bold">${fmtDate(acc.createdAt)}</div></div>
+          </div>
+        </div>
+
+        <!-- Date Range Filter Bar -->
+        <div class="glass-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-1.5">
+            ${[['ALL','All Time (Since Created)'],['TODAY','Today'],['WEEK','This Week'],['MONTH','This Month'],['YEAR','This Year'],['CUSTOM','Custom Range']].map(([id, lb]) => `
+              <button onclick="flt.detRange='${id}'; renderView();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${flt.detRange===id?'bg-indigo-600 text-white shadow-md':'hover:bg-slate-500/10'}" style="${flt.detRange===id?'':'color: var(--txt-sec);'}">${lb}</button>
+            `).join('')}
+          </div>
+          ${flt.detRange === 'CUSTOM' ? `<div class="flex items-center gap-2 text-xs"><input type="date" value="${flt.detFrom}" onchange="flt.detFrom=this.value; renderView();" class="f-input px-2.5 py-1.5 text-xs num-mono" /><span>to</span><input type="date" value="${flt.detTo}" onchange="flt.detTo=this.value; renderView();" class="f-input px-2.5 py-1.5 text-xs num-mono" /></div>` : ''}
+        </div>
+
+        <!-- KPIs + Capital Recovery Ring -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div class="glass-card p-4"><div class="text-[10px] uppercase font-bold" style="color: var(--txt-sec);">Current Balance</div><div class="num-mono text-xl font-extrabold mt-1">${fmtAcc(currentBal, acc.currency)}</div><div class="num-mono text-xs mt-1 ${pPnl>=0?'text-emerald-400':'text-red-400'}">Net P&L: ${fmtAcc(pPnl, acc.currency, true)} (${roiPct>=0?'+':''}${roiPct.toFixed(1)}%)</div></div>
+            <div class="glass-card p-4"><div class="text-[10px] uppercase font-bold" style="color: var(--txt-sec);">Deposited vs Withdrawn</div><div class="num-mono text-sm font-extrabold text-indigo-400 mt-1">In: ${fmtAcc(pDep, acc.currency)}</div><div class="num-mono text-sm font-extrabold text-emerald-400 mt-0.5">Out: ${fmtAcc(pWd, acc.currency)}</div></div>
+            <div class="glass-card p-4"><div class="text-[10px] uppercase font-bold" style="color: var(--txt-sec);">Win Rate %</div><div class="num-mono text-xl font-extrabold text-cyan-400 mt-1">${winRate.toFixed(1)}%</div><div class="text-[11px] mt-0.5" style="color: var(--txt-sec);"><span class="text-emerald-400 font-bold">${winDays}W</span> / ${totDays} Days · Avg ${fmtAcc(avgDaily, acc.currency, true)}</div></div>
+            <div class="glass-card p-4"><div class="text-[10px] uppercase font-bold" style="color: var(--txt-sec);">Best / Worst Day</div><div class="num-mono text-sm font-bold text-emerald-400 mt-1">Best: ${fmtAcc(bestDay, acc.currency, true)}</div><div class="num-mono text-sm font-bold text-red-400 mt-0.5">Worst: ${fmtAcc(worstDay, acc.currency, true)}</div></div>
+            <div class="glass-card p-4 sm:col-span-2">
+              <div class="flex items-center justify-between"><span class="text-[10px] uppercase font-bold" style="color: var(--txt-sec);">All-Time Max Drawdown</span>${maxDdPct>15 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-500/20 text-red-400">🔥 HIGH DD (&gt;15%)</span>` : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-400">✅ Controlled</span>`}</div>
+              <div class="flex items-baseline gap-2.5 mt-1"><span class="num-mono text-xl font-extrabold ${maxDdPct>15?'text-red-400':'text-amber-400'}">-${maxDdPct.toFixed(2)}%</span><span class="num-mono text-xs" style="color: var(--txt-sec);">(-${fmtAcc(maxDdAmt, acc.currency)})</span><span class="text-[11px] ml-auto" style="color: var(--txt-mut);">${maxDdDate ? fmtShort(maxDdDate) : ''}</span></div>
+            </div>
+          </div>
+
+          <div class="xl:col-span-5 glass-card p-5 flex flex-col justify-between ${isRec ? 'border-emerald-500/45' : 'border-indigo-500/35'}" style="background:${isRec ? 'linear-gradient(135deg,rgba(16,185,129,0.16),var(--bg-card))' : 'linear-gradient(135deg,rgba(99,102,241,0.12),var(--bg-card))'};">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-extrabold uppercase">🎯 Capital Recovery Tracker</span>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isRec ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/35'}">${isRec ? '🛡️ RECOVERED — HOUSE MONEY' : '⏳ IN RECOVERY'}</span>
+            </div>
+            <div class="flex items-center gap-5 my-2">
+              <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 112 112">
+                  <circle cx="56" cy="56" r="${r}" stroke="rgba(148,163,184,0.18)" stroke-width="10" fill="none" />
+                  <circle cx="56" cy="56" r="${r}" stroke="${isRec ? '#10B981' : acc.color}" stroke-width="10" stroke-linecap="round" fill="none" stroke-dasharray="${circ}" stroke-dashoffset="${off}" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="num-mono text-lg font-extrabold ${isRec?'text-emerald-400':''}">${recPct.toFixed(1)}%</span><span class="text-[9px] uppercase font-bold" style="color: var(--txt-mut);">Recovered</span></div>
+              </div>
+              <div class="flex-1 min-w-0">
+                ${isRec ? `<div class="text-xs font-bold text-emerald-400">Net Risk-Free Profit Earned</div><div class="num-mono text-2xl font-extrabold text-emerald-400 mt-0.5">+${fmtAcc(houseProfit, acc.currency)}</div><div class="text-[11px] mt-1" style="color: var(--txt-sec);">Base ${fmtAcc(lifeDep, acc.currency)} 100% withdrawn!</div>`
+                        : `<div class="text-xs font-semibold" style="color: var(--txt-sec);">Remaining to Recover</div><div class="num-mono text-2xl font-extrabold text-amber-400 mt-0.5">${fmtAcc(remRec, acc.currency)}</div><div class="text-[11px] mt-1" style="color: var(--txt-sec);">Withdrawn ${fmtAcc(lifeWd, acc.currency)} / ${fmtAcc(lifeDep, acc.currency)}</div>`}
+              </div>
+            </div>
+            <div class="text-[11px] pt-2 border-t flex justify-between" style="border-color: var(--border-sub); color: var(--txt-mut);"><span>(Withdrawn ÷ Deposited) × 100</span><span class="num-mono font-bold">${fmtAcc(lifeWd, acc.currency)} / ${fmtAcc(lifeDep, acc.currency)}</span></div>
+          </div>
+        </div>
+
+        <!-- 3 Deep-Dive Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="glass-card p-5"><h3 class="font-bold text-sm mb-2">📈 Account Equity Curve</h3><div class="relative h-56 w-full"><canvas id="detEq"></canvas></div></div>
+          <div class="glass-card p-5"><h3 class="font-bold text-sm mb-2">📊 Weekly Profit vs Withdrawal</h3><div class="relative h-56 w-full"><canvas id="detWk"></canvas></div></div>
+          <div class="glass-card p-5"><h3 class="font-bold text-sm mb-2">🔥 Daily Max DD % Spike Chart</h3><div class="relative h-56 w-full"><canvas id="detDd"></canvas></div></div>
+        </div>
+
+        <!-- 4 Audit Ledger Tabs -->
+        <div class="glass-card p-5">
+          <div class="flex flex-wrap gap-2 border-b pb-3.5 mb-4" style="border-color: var(--border-sub);">
+            ${[['daily',`📝 Daily P&L & DD (${fLogs.length})`],['deposits',`📥 Deposits (${fDeps.length})`],['withdrawals',`📤 Withdrawals (${fWds.length})`],['edits',`🛠️ Edit History (${acc.editHistory.length})`]].map(([id, lb]) => `
+              <button onclick="flt.detTab='${id}'; renderView();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${flt.detTab===id?'bg-indigo-600 text-white shadow-md':'hover:bg-slate-500/10'}" style="${flt.detTab===id?'':'color: var(--txt-sec);'}">${lb}</button>
+            `).join('')}
+          </div>
+          ${renderAuditTab(m)}
+        </div>
+      `;
+
+      // Deep-Dive Charts
+      const ct = chartTheme();
+      const sLogs = [...fLogs].sort((a, b) => a.date.localeCompare(b.date));
+      const lbs = sLogs.map(l => fmtShort(l.date));
+      let eq = acc.baseCapital; const eqD = sLogs.map(l => (eq += l.pnl));
+
+      const c1 = document.getElementById('detEq')?.getContext('2d');
+      if (c1) {
+        const g = c1.createLinearGradient(0, 0, 0, 220); g.addColorStop(0, acc.color + '55'); g.addColorStop(1, acc.color + '00');
+        charts.detEq = new Chart(c1, { type: 'line', data: { labels: lbs, datasets: [{ data: eqD, borderColor: acc.color, backgroundColor: g, fill: true, borderWidth: 2.5, tension: 0.35, pointRadius: 2.5 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 9 } } }, y: { grid: { color: ct.grid }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 9 } } } } } });
+      }
+
+      const wk = {};
+      fLogs.forEach(l => { const k = weekKey(l.date); wk[k] = wk[k] || { p: 0, w: 0 }; wk[k].p += l.pnl; });
+      fWds.forEach(w => { const k = weekKey(w.date); wk[k] = wk[k] || { p: 0, w: 0 }; wk[k].w += w.amount; });
+      const wKeys = Object.keys(wk);
+      const c2 = document.getElementById('detWk')?.getContext('2d');
+      if (c2) {
+        charts.detWk = new Chart(c2, { type: 'bar', data: { labels: wKeys, datasets: [{ label: 'Profit', data: wKeys.map(k => wk[k].p), backgroundColor: 'rgba(16,185,129,0.82)', borderRadius: 6 }, { label: 'Withdrawn', data: wKeys.map(k => wk[k].w), backgroundColor: 'rgba(245,158,11,0.85)', borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: ct.text, font: { size: 10 } } } }, scales: { x: { grid: { display: false }, ticks: { color: ct.text, font: { size: 9 } } }, y: { grid: { color: ct.grid }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 9 } } } } } });
+      }
+
+      const c3 = document.getElementById('detDd')?.getContext('2d');
+      if (c3) {
+        charts.detDd = new Chart(c3, { type: 'bar', data: { labels: lbs, datasets: [{ data: sLogs.map(l => l.maxDdPct), backgroundColor: sLogs.map(l => l.maxDdPct > 15 ? 'rgba(239,68,68,0.9)' : 'rgba(245,158,11,0.72)'), borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 9 } } }, y: { grid: { color: ct.grid }, ticks: { color: ct.text, font: { family: 'JetBrains Mono', size: 9 }, callback: v => '-' + v + '%' } } } } });
+      }
+    }
+
+    function renderAuditTab(m) {
+      const { acc, fLogs, fDeps, fWds } = m;
+      if (flt.detTab === 'daily') {
+        const rows = [...fLogs].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+        return `<div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-sub);"><table class="w-full text-left border-collapse min-w-[580px]"><thead><tr class="text-[11px] uppercase border-b" style="background: var(--bg-elev); border-color: var(--border-sub); color: var(--txt-sec);"><th class="py-3 px-4">Date & Time</th><th class="py-3 px-4">Daily P&L</th><th class="py-3 px-4">Max DD %</th><th class="py-3 px-4">Max DD Amt</th><th class="py-3 px-4">Notes</th></tr></thead><tbody class="divide-y text-xs" style="border-color: var(--border-sub);">${rows.length===0?'<tr><td colspan="5" class="py-6 text-center opacity-60">No daily logs.</td></tr>':rows.map(l=>`<tr style="border-color: var(--border-sub);"><td class="py-3 px-4 num-mono whitespace-nowrap" style="color: var(--txt-sec);">${fmtDate(l.date)} · ${esc(l.time)}</td><td class="py-3 px-4 num-mono font-bold ${l.pnl>=0?'text-emerald-400':'text-red-400'}">${fmtAcc(l.pnl, acc.currency, true)}</td><td class="py-3 px-4 num-mono font-bold ${l.maxDdPct>15?'text-red-400':'text-amber-400'}">-${l.maxDdPct.toFixed(2)}% ${l.maxDdPct>15?'🔥':''}</td><td class="py-3 px-4 num-mono">-${fmtAcc(l.maxDdAmt, acc.currency)}</td><td class="py-3 px-4" style="color: var(--txt-sec);">${esc(l.notes||'-')}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+      if (flt.detTab === 'deposits') {
+        const rows = [...fDeps].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+        return `<div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-sub);"><table class="w-full text-left border-collapse min-w-[540px]"><thead><tr class="text-[11px] uppercase border-b" style="background: var(--bg-elev); border-color: var(--border-sub); color: var(--txt-sec);"><th class="py-3 px-4">Date & Time</th><th class="py-3 px-4">Amount</th><th class="py-3 px-4">Tag</th><th class="py-3 px-4">Source</th><th class="py-3 px-4">Notes</th></tr></thead><tbody class="divide-y text-xs" style="border-color: var(--border-sub);">${rows.length===0?'<tr><td colspan="5" class="py-6 text-center opacity-60">No deposits.</td></tr>':rows.map(d=>`<tr style="border-color: var(--border-sub);"><td class="py-3 px-4 num-mono whitespace-nowrap" style="color: var(--txt-sec);">${fmtDate(d.date)} · ${esc(d.time)}</td><td class="py-3 px-4 num-mono font-bold text-indigo-400">+${fmtAcc(d.amount, acc.currency)}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md font-bold bg-indigo-500/15 text-indigo-300">${esc(d.periodTag)}</span></td><td class="py-3 px-4 font-semibold">${esc(d.destination)}</td><td class="py-3 px-4" style="color: var(--txt-sec);">${esc(d.notes||'-')}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+      if (flt.detTab === 'withdrawals') {
+        const rows = [...fWds].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+        return `<div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-sub);"><table class="w-full text-left border-collapse min-w-[580px]"><thead><tr class="text-[11px] uppercase border-b" style="background: var(--bg-elev); border-color: var(--border-sub); color: var(--txt-sec);"><th class="py-3 px-4">Date & Time</th><th class="py-3 px-4">Amount</th><th class="py-3 px-4">Period</th><th class="py-3 px-4">Destination</th><th class="py-3 px-4">Notes</th></tr></thead><tbody class="divide-y text-xs" style="border-color: var(--border-sub);">${rows.length===0?'<tr><td colspan="5" class="py-6 text-center opacity-60">No withdrawals.</td></tr>':rows.map(w=>`<tr style="border-color: var(--border-sub);"><td class="py-3 px-4 num-mono whitespace-nowrap" style="color: var(--txt-sec);">${fmtDate(w.date)} · ${esc(w.time)}</td><td class="py-3 px-4 num-mono font-bold text-emerald-400">${fmtAcc(w.amount, acc.currency)}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md font-bold bg-emerald-500/15 text-emerald-400">${esc(w.periodTag)}</span></td><td class="py-3 px-4 font-semibold">${esc(w.destination)}</td><td class="py-3 px-4" style="color: var(--txt-sec);">${esc(w.notes||'-')}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+      return `<div class="space-y-2">${acc.editHistory.length===0?'<p class="text-xs text-center py-4 opacity-60">No edit history.</p>':acc.editHistory.map(h=>`<div class="p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs" style="border-color: var(--border-sub); background: var(--bg-elev);"><span class="font-medium">${esc(h.changes)}</span><span class="num-mono text-[11px] shrink-0" style="color: var(--txt-mut);">${fmtDate(h.date)}</span></div>`).join('')}</div>`;
+    }
+
+    /***************************************************************************
+     * MODULE 4: 📝 DAILY ENTRY LOGGER (3 FAST TABS)
+     ***************************************************************************/
+    function renderLogger(el) {
+      const bm = bossMetrics();
+      const opts = db.MT5_Accounts.map(a => `<option value="${a.id}">${esc(a.name)} (#${esc(a.mt5Number)} · ${a.currency})</option>`).join('');
+      const feed = [
+        ...db.Daily_Logs.map(l => ({ k: 'DAILY', date: l.date, time: l.time, accId: l.accountId, v: l.pnl, info: `Max DD -${l.maxDdPct}% · ${l.notes || 'Daily P&L'}` })),
+        ...db.Account_Txns.map(t => ({ k: t.txnType, date: t.date, time: t.time, accId: t.accountId, v: t.amount, info: `${t.periodTag} → ${t.destination}` }))
+      ].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)).slice(0, 10);
+
+      el.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 glass-card p-5 sm:p-6">
+            <div class="grid grid-cols-3 gap-2 p-1.5 rounded-2xl mb-5" style="background: var(--bg-elev);">
+              <button onclick="flt.logTab='daily'; renderView();" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold ${flt.logTab==='daily'?'bg-indigo-600 text-white shadow-lg':''}" style="${flt.logTab==='daily'?'':'color: var(--txt-sec);'}">📈 Daily P&L</button>
+              <button onclick="flt.logTab='withdraw'; renderView();" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold ${flt.logTab==='withdraw'?'bg-emerald-600 text-white shadow-lg':''}" style="${flt.logTab==='withdraw'?'':'color: var(--txt-sec);'}">💸 Withdrawal</button>
+              <button onclick="flt.logTab='deposit'; renderView();" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold ${flt.logTab==='deposit'?'bg-amber-500 text-slate-950 shadow-lg':''}" style="${flt.logTab==='deposit'?'':'color: var(--txt-sec);'}">📥 Top-up</button>
+            </div>
+            ${db.MT5_Accounts.length === 0 ? `<div class="p-8 text-center"><p class="text-sm font-semibold mb-3">Create an MT5 account first.</p><button onclick="openAccountModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ New MT5 Account</button></div>` : ''}
+
+            ${db.MT5_Accounts.length > 0 && flt.logTab === 'daily' ? `
+              <form onsubmit="submitDaily(event)" class="space-y-4">
+                <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">MT5 Account *</label><select id="dlAcc" required class="f-input w-full px-3.5 py-2.5 text-sm">${opts}</select></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Date *</label><input type="date" id="dlDate" required value="${todayYmd()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Time *</label><input type="time" id="dlTime" required value="${nowHm()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">P&L (+/-) *</label><input type="number" step="0.01" id="dlPnl" required placeholder="450 or -150" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Max DD (%) *</label>
+                    <input type="number" step="0.01" min="0" max="100" id="dlDdPct" required placeholder="3.8" oninput="document.getElementById('ddWarn').classList.toggle('hidden', Number(this.value)<=15)" class="f-input w-full px-3 py-2.5 text-sm num-mono" />
+                    <div id="ddWarn" class="hidden mt-1.5 px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-500/40 text-[11px] font-bold text-red-400">🔥 HIGH DRAWDOWN WARNING (&gt;15%)!</div>
+                  </div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Max DD Amount *</label><input type="number" step="0.01" min="0" id="dlDdAmt" required placeholder="190" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Notes</label><input type="text" id="dlNotes" placeholder="Session notes..." class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-extrabold text-sm shadow-lg">⚡ Save Daily P&L & Sync</button>
+              </form>` : ''}
+
+            ${db.MT5_Accounts.length > 0 && flt.logTab === 'withdraw' ? `
+              <form onsubmit="submitWithdraw(event)" class="space-y-4">
+                <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Withdraw From Account *</label><select id="wdAcc" required class="f-input w-full px-3.5 py-2.5 text-sm">${opts}</select></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Amount *</label><input type="number" step="0.01" min="0.01" id="wdAmt" required placeholder="1500" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Date *</label><input type="date" id="wdDate" required value="${todayYmd()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Time *</label><input type="time" id="wdTime" required value="${nowHm()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Period Tag *</label><select id="wdTag" class="f-input w-full px-3 py-2.5 text-sm"><option value="Weekly Profit">Weekly Profit</option><option value="Daily Profit">Daily Profit</option><option value="Capital Pull">Capital Pull</option></select></div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Destination *</label><select id="wdDest" onchange="document.getElementById('wdTgtWrap').classList.toggle('hidden', this.value!=='Another MT5')" class="f-input w-full px-3 py-2.5 text-sm"><option value="Boss Vault">👑 Boss Vault</option><option value="Personal Bank">🏦 Personal Bank</option><option value="USDT / Crypto">🪙 USDT / Crypto</option><option value="Another MT5">🔄 Another MT5</option></select></div>
+                </div>
+                <div id="wdTgtWrap" class="hidden"><label class="block text-xs font-semibold mb-1 text-cyan-400">Target MT5 Account *</label><select id="wdTgt" class="f-input w-full px-3 py-2.5 text-sm">${opts}</select></div>
+                <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Notes</label><input type="text" id="wdNotes" placeholder="Friday profit sweep..." class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+                <div class="p-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-xs text-emerald-300">✨ Boss Vault destination batch-saves to <strong>Account_Txns</strong> + <strong>Boss_Ledger (PROFIT_RETURN)</strong> + <strong>Accounting (INCOME)</strong>.</div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm shadow-lg">💸 Log Withdrawal & Batch Sync</button>
+              </form>` : ''}
+
+            ${db.MT5_Accounts.length > 0 && flt.logTab === 'deposit' ? `
+              <form onsubmit="submitDeposit(event)" class="space-y-4">
+                <div class="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs flex justify-between"><span class="text-amber-300 font-semibold">👑 Available Boss Vault:</span><span class="num-mono font-bold text-amber-400">${fmtVault(bm.available)}</span></div>
+                <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">MT5 Account *</label><select id="dpAcc" required class="f-input w-full px-3.5 py-2.5 text-sm">${opts}</select></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Amount *</label><input type="number" step="0.01" min="0.01" id="dpAmt" required placeholder="2000" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Date *</label><input type="date" id="dpDate" required value="${todayYmd()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                  <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Time *</label><input type="time" id="dpTime" required value="${nowHm()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Source *</label><select id="dpSrc" class="f-input w-full px-3 py-2.5 text-sm"><option value="Boss Vault">👑 Boss Vault (Batch ALLOCATE)</option><option value="External">🏦 External</option></select></div>
+                <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Notes</label><input type="text" id="dpNotes" placeholder="Capital scaling top-up..." class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg">📥 Add Top-up & Sync</button>
+              </form>` : ''}
+          </div>
+
+          <div class="lg:col-span-5 glass-card p-5">
+            <h3 class="font-bold text-base mb-3.5">⚡ Latest Logged Entries</h3>
+            <div class="space-y-2.5 overflow-y-auto max-h-[520px] pr-1">
+              ${feed.length===0?'<p class="text-xs text-center py-6 opacity-60">No entries yet.</p>':feed.map(ev=>{
+                const a = db.MT5_Accounts.find(x => x.id === ev.accId), curr = a?.currency || 'USC';
+                const head = ev.k==='DAILY' ? `P&L: ${fmtAcc(ev.v, curr, true)}` : ev.k==='WITHDRAW' ? `WD: ${fmtAcc(ev.v, curr)}` : `DEP: +${fmtAcc(ev.v, curr)}`;
+                const col = ev.k==='DAILY' ? (ev.v>=0?'text-emerald-400':'text-red-400') : ev.k==='WITHDRAW' ? 'text-emerald-400' : 'text-amber-400';
+                return `<div onclick="navigate('account-detail','${ev.accId}')" class="p-3 rounded-2xl border cursor-pointer hover:border-indigo-400/50" style="border-color: var(--border-sub); background: var(--bg-elev); border-left: 3px solid ${a?.color||'#6366F1'};"><div class="flex justify-between text-xs"><span class="font-bold truncate">${esc(a?.name||'Account')}</span><span class="num-mono text-[10px]" style="color: var(--txt-mut);">${fmtShort(ev.date)} ${esc(ev.time)}</span></div><div class="num-mono text-sm font-extrabold mt-0.5 ${col}">${head}</div><div class="text-[11px] truncate" style="color: var(--txt-sec);">${esc(ev.info)}</div></div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function submitDaily(e) {
+      e.preventDefault();
+      const rec = { id: uid('dl'), date: document.getElementById('dlDate').value, time: document.getElementById('dlTime').value, accountId: document.getElementById('dlAcc').value, pnl: parseFloat(document.getElementById('dlPnl').value), maxDdPct: parseFloat(document.getElementById('dlDdPct').value) || 0, maxDdAmt: parseFloat(document.getElementById('dlDdAmt').value) || 0, notes: document.getElementById('dlNotes').value.trim() };
+      await commitOps([{ action: 'append', table: 'Daily_Logs', record: rec }], () => db.Daily_Logs.push(rec), rec.maxDdPct > 15 ? `🔥 High DD (-${rec.maxDdPct}%) logged!` : '✅ Daily P&L & Max DD saved!');
+    }
+
+    async function submitWithdraw(e) {
+      e.preventDefault();
+      const accountId = document.getElementById('wdAcc').value;
+      const amount = parseFloat(document.getElementById('wdAmt').value);
+      const date = document.getElementById('wdDate').value, time = document.getElementById('wdTime').value;
+      const periodTag = document.getElementById('wdTag').value, destination = document.getElementById('wdDest').value;
+      const notes = document.getElementById('wdNotes').value.trim();
+      const acc = db.MT5_Accounts.find(a => a.id === accountId); if (!acc) return;
+
+      const ops = [], adds = { tx: [], bl: [], ac: [] };
+      if (destination === 'Another MT5') {
+        const tgtId = document.getElementById('wdTgt').value;
+        if (tgtId === accountId) return toast('Choose a different target MT5 account', 'error');
+        const depTx = { id: uid('tx'), date, time, accountId: tgtId, txnType: 'DEPOSIT', amount, periodTag: 'Top-up', destination: 'Another MT5', notes: `From ${acc.name} (#${acc.mt5Number}) ${notes}`.trim() };
+        adds.tx.push(depTx); ops.push({ action: 'append', table: 'Account_Txns', record: depTx });
+      }
+      const wdTx = { id: uid('tx'), date, time, accountId, txnType: 'WITHDRAW', amount, periodTag, destination, notes };
+      adds.tx.push(wdTx); ops.push({ action: 'append', table: 'Account_Txns', record: wdTx });
+
+      if (destination === 'Boss Vault') {
+        const blRec = { id: uid('bl'), date, time, type: 'PROFIT_RETURN', amount: toUsc(amount, acc.currency), accountRef: `${acc.name} (#${acc.mt5Number})`, notes: notes || `${periodTag} returned to Vault` };
+        adds.bl.push(blRec); ops.push({ action: 'append', table: 'Boss_Ledger', record: blRec });
+      }
+      if (destination !== 'Another MT5') {
+        const acRec = { id: uid('ac'), date, categoryType: 'INCOME', category: 'Trading Withdrawal', amount: toUsd(amount, acc.currency), refId: wdTx.id, notes: `${acc.name} ${periodTag} (${fmtAcc(amount, acc.currency)} → ${destination})` };
+        adds.ac.push(acRec); ops.push({ action: 'append', table: 'Accounting', record: acRec });
+      }
+
+      const ok = await commitOps(ops, () => {
+        adds.tx.forEach(x => db.Account_Txns.push(x));
+        adds.bl.forEach(x => db.Boss_Ledger.push(x));
+        adds.ac.forEach(x => db.Accounting.push(x));
+      }, '');
+      if (ok) {
+        const m = accMetrics(accountId);
+        toast(m.isRec ? `🛡️ ${acc.name} is ${m.recPct.toFixed(1)}% RECOVERED (House Money)!` : `✅ Withdrawal synced! Recovery: ${m.recPct.toFixed(1)}%`);
+      }
+    }
+
+    async function submitDeposit(e) {
+      e.preventDefault();
+      const accountId = document.getElementById('dpAcc').value;
+      const amount = parseFloat(document.getElementById('dpAmt').value);
+      const date = document.getElementById('dpDate').value, time = document.getElementById('dpTime').value;
+      const source = document.getElementById('dpSrc').value, notes = document.getElementById('dpNotes').value.trim();
+      const acc = db.MT5_Accounts.find(a => a.id === accountId); if (!acc) return;
+
+      const ops = []; let blRec = null;
+      if (source === 'Boss Vault') {
+        const uscEq = toUsc(amount, acc.currency);
+        if (uscEq > bossMetrics().available) return toast(`Insufficient Boss Vault (${fmtVault(bossMetrics().available)} free)`, 'error');
+        blRec = { id: uid('bl'), date, time, type: 'ALLOCATE', amount: uscEq, accountRef: `${acc.name} (#${acc.mt5Number})`, notes: notes || 'Account top-up from Boss Vault' };
+        ops.push({ action: 'append', table: 'Boss_Ledger', record: blRec });
+      }
+      const txRec = { id: uid('tx'), date, time, accountId, txnType: 'DEPOSIT', amount, periodTag: 'Top-up', destination: source, notes };
+      ops.push({ action: 'append', table: 'Account_Txns', record: txRec });
+
+      await commitOps(ops, () => { db.Account_Txns.push(txRec); if (blRec) db.Boss_Ledger.push(blRec); }, `📥 Top-up +${fmtAcc(amount, acc.currency)} synced!`);
+    }
+
+    /***************************************************************************
+     * MODULE 5: 💰 ACCOUNTING (INCOME VS EXPENSE)
+     ***************************************************************************/
+    function renderAccounting(el) {
+      const years = [...new Set(db.Accounting.map(r => (r.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+      const rows = [...db.Accounting].sort((a, b) => b.date.localeCompare(a.date)).filter(r => {
+        if (flt.finYear !== 'ALL' && !r.date.startsWith(flt.finYear)) return false;
+        if (flt.finMonth !== 'ALL' && r.date.slice(5, 7) !== flt.finMonth) return false;
+        if (flt.finType !== 'ALL' && r.categoryType !== flt.finType) return false;
+        if (flt.finQ) {
+          const q = flt.finQ.toLowerCase();
+          return r.category.toLowerCase().includes(q) || r.notes.toLowerCase().includes(q) || r.date.includes(q);
+        }
+        return true;
+      });
+
+      const inc = rows.filter(r => r.categoryType === 'INCOME').reduce((s, x) => s + x.amount, 0);
+      const exp = rows.filter(r => r.categoryType === 'EXPENSE').reduce((s, x) => s + x.amount, 0);
+      const net = inc - exp;
+      const months = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+
+      el.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">💵 Total Income</div><div class="num-mono text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">${fmtUsd(inc)}</div></div>
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">🧾 Total Expenses</div><div class="num-mono text-2xl sm:text-3xl font-extrabold text-red-400 mt-1">${fmtUsd(exp)}</div></div>
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">📊 Net Business Profit</div><div class="num-mono text-2xl sm:text-3xl font-extrabold mt-1 ${net>=0?'text-emerald-400':'text-red-400'}">${fmtUsd(net, true)}</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 glass-card p-5">
+            <h3 class="font-bold text-base mb-1">🍩 Expense Breakdown</h3>
+            <p class="text-xs mb-3" style="color: var(--txt-sec);">Trading overhead distribution (USD)</p>
+            <div class="relative h-60 w-full"><canvas id="finDonut"></canvas></div>
+          </div>
+
+          <div class="lg:col-span-7 glass-card p-5 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="font-bold text-base">📒 Ledger (${rows.length})</h3>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportAccountingCsv()" class="px-3 py-2 rounded-xl border text-xs font-bold hover:bg-slate-500/10" style="border-color: var(--border-sub);">📥 Export CSV</button>
+                <button onclick="openAccountingModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Add Income / Expense</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+              <input type="text" value="${esc(flt.finQ)}" oninput="flt.finQ=this.value; renderView();" placeholder="Search..." class="f-input px-2.5 py-1.5 text-xs" />
+              <select onchange="flt.finYear=this.value; renderView();" class="f-input px-2.5 py-1.5 text-xs"><option value="ALL">All Years</option>${years.map(y=>`<option value="${y}" ${flt.finYear===y?'selected':''}>${y}</option>`).join('')}</select>
+              <select onchange="flt.finMonth=this.value; renderView();" class="f-input px-2.5 py-1.5 text-xs"><option value="ALL">All Months</option>${months.map(m=>`<option value="${m}" ${flt.finMonth===m?'selected':''}>Month ${m}</option>`).join('')}</select>
+              <select onchange="flt.finType=this.value; renderView();" class="f-input px-2.5 py-1.5 text-xs"><option value="ALL">All Types</option><option value="INCOME" ${flt.finType==='INCOME'?'selected':''}>INCOME</option><option value="EXPENSE" ${flt.finType==='EXPENSE'?'selected':''}>EXPENSE</option></select>
+            </div>
+            <div class="overflow-x-auto rounded-2xl border flex-1" style="border-color: var(--border-sub);">
+              <table class="w-full text-left border-collapse min-w-[520px]">
+                <thead><tr class="text-[11px] uppercase border-b" style="background: var(--bg-elev); border-color: var(--border-sub); color: var(--txt-sec);"><th class="py-2.5 px-3">Date</th><th class="py-2.5 px-3">Type</th><th class="py-2.5 px-3">Category</th><th class="py-2.5 px-3">Notes</th><th class="py-2.5 px-3 text-right">USD</th></tr></thead>
+                <tbody class="divide-y text-xs" style="border-color: var(--border-sub);">
+                  ${rows.length===0?'<tr><td colspan="5" class="py-6 text-center opacity-60">No entries match.</td></tr>':rows.map(r=>`<tr style="border-color: var(--border-sub);"><td class="py-2.5 px-3 num-mono whitespace-nowrap" style="color: var(--txt-sec);">${fmtShort(r.date)}</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md font-bold text-[10px] ${r.categoryType==='INCOME'?'bg-emerald-500/15 text-emerald-400':'bg-red-500/15 text-red-400'}">${r.categoryType}</span></td><td class="py-2.5 px-3 font-semibold">${esc(r.category)}</td><td class="py-2.5 px-3" style="color: var(--txt-sec);">${esc(r.notes||'-')}</td><td class="py-2.5 px-3 text-right num-mono font-bold ${r.categoryType==='INCOME'?'text-emerald-400':'text-red-400'}">${r.categoryType==='INCOME'?'+':'-'}${fmtUsd(r.amount)}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Expense Donut Chart
+      const expMap = {};
+      rows.filter(r => r.categoryType === 'EXPENSE').forEach(r => { expMap[r.category] = (expMap[r.category] || 0) + r.amount; });
+      const eKeys = Object.keys(expMap);
+      const c = document.getElementById('finDonut')?.getContext('2d');
+      if (c) {
+        charts.finD = new Chart(c, {
+          type: 'doughnut',
+          data: { labels: eKeys.length ? eKeys : ['No Expenses'], datasets: [{ data: eKeys.length ? eKeys.map(k => expMap[k]) : [1], backgroundColor: ['#EF4444','#F59E0B','#6366F1','#06B6D4','#EC4899'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: chartTheme().text, font: { size: 11 }, padding: 12 } } } }
+        });
+      }
+    }
+
+    function openAccountingModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4"><h3 class="text-lg font-bold">💰 Add Income / Expense</h3><button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-500/15"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <form onsubmit="submitAccounting(event)" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Type *</label><select id="acType" class="f-input w-full px-3 py-2.5 text-sm"><option value="EXPENSE">🧾 EXPENSE</option><option value="INCOME">💵 INCOME</option></select></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Category *</label><select id="acCat" class="f-input w-full px-3 py-2.5 text-sm"><option>VPS Renewal</option><option>EA License</option><option>Indicators / Tools</option><option>Prop Challenge</option><option>IB Rebate</option><option>Trading Withdrawal</option><option>Other</option></select></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Amount (USD $) *</label><input type="number" step="0.01" min="0.01" required id="acAmt" placeholder="38.00" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Date *</label><input type="date" required id="acDate" value="${todayYmd()}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Notes *</label><input type="text" required id="acNotes" placeholder="Description..." class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+          <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border text-sm font-semibold" style="border-color: var(--border-sub);">Cancel</button><button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">✅ Save & Sync</button></div>
+        </form>
+      `);
+    }
+
+    async function submitAccounting(e) {
+      e.preventDefault();
+      const rec = { id: uid('ac'), date: document.getElementById('acDate').value, categoryType: document.getElementById('acType').value, category: document.getElementById('acCat').value, amount: parseFloat(document.getElementById('acAmt').value), refId: '', notes: document.getElementById('acNotes').value.trim() };
+      closeModal();
+      await commitOps([{ action: 'append', table: 'Accounting', record: rec }], () => db.Accounting.push(rec), '✅ Accounting entry saved!');
+    }
+
+    function exportAccountingCsv() {
+      const hdr = ['id','date','categoryType','category','amount_usd','refId','notes'];
+      const rows = db.Accounting.map(r => [r.id, r.date, r.categoryType, `"${String(r.category).replace(/"/g,'""')}"`, r.categoryType==='INCOME'?r.amount:-r.amount, r.refId, `"${String(r.notes).replace(/"/g,'""')}"`]);
+      const blob = new Blob([[hdr.join(','), ...rows.map(x => x.join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `boss-quant-accounting-${todayYmd()}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      toast('📥 Exported Accounting CSV!');
+    }
+
+    /***************************************************************************
+     * MODULE 6: 🖥️ VPS & TERMINAL MANAGER
+     ***************************************************************************/
+    function renderVps(el) {
+      const burn = db.VPS_Servers.reduce((s, v) => s + (v.price / (v.durationMonths || 1)), 0);
+      const linkedTot = db.MT5_Accounts.filter(a => a.status === 'Active' || a.status === 'Paused').length;
+
+      el.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">🖥️ Active VPS Fleet</div><div class="num-mono text-2xl font-extrabold mt-1">${db.VPS_Servers.length} Servers</div></div>
+          <div class="glass-card p-5"><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">💳 Monthly Burn</div><div class="num-mono text-2xl font-extrabold text-amber-400 mt-1">${fmtUsd(burn)} / mo</div></div>
+          <div class="glass-card p-5 flex items-center justify-between gap-2"><div><div class="text-xs font-semibold uppercase" style="color: var(--txt-sec);">⚡ Running Terminals</div><div class="num-mono text-2xl font-extrabold text-cyan-400 mt-1">${linkedTot}</div></div><button onclick="openVpsModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-bold text-xs shadow-lg">+ Add VPS</button></div>
+        </div>
+        ${db.VPS_Servers.length === 0 ? `<div class="glass-card p-10 text-center"><p class="font-bold">No VPS servers added yet.</p></div>` : `
+          <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+            ${db.VPS_Servers.map(v => {
+              const dl = daysUntil(v.renewalDate);
+              const bCls = dl <= 1 ? 'bg-red-500/20 text-red-400 border-red-500/45' : dl <= 3 ? 'bg-orange-500/20 text-orange-400 border-orange-500/45' : dl <= 7 ? 'bg-amber-500/20 text-amber-400 border-amber-500/40' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35';
+              const linked = db.MT5_Accounts.filter(a => a.vpsId === v.id);
+              const maxT = v.maxTerminals || 6, pct = Math.min(100, Math.round((linked.length / maxT) * 100));
+              const lc = pct >= 90 ? '#EF4444' : pct >= 70 ? '#F59E0B' : '#06B6D4';
+              return `
+                <div class="glass-card p-5 flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                      <div>
+                        <div class="flex items-center gap-2"><span class="text-lg">🖥️</span><h4 class="font-extrabold text-base">${esc(v.alias)}</h4><button onclick="openVpsModal('${v.id}')" class="p-1 rounded-lg hover:bg-slate-500/15"><i data-lucide="pencil" class="w-3.5 h-3.5" style="color: var(--txt-sec);"></i></button></div>
+                        <p class="text-xs mt-0.5" style="color: var(--txt-sec);">${esc(v.provider)} · <span class="num-mono">${esc(v.ip)}</span></p>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-xl border text-[10px] font-extrabold num-mono shrink-0 ${bCls}">${dl < 0 ? '🔴 EXPIRED' : dl === 0 ? '🔴 TODAY' : dl <= 1 ? '🔴 1d left' : dl <= 3 ? `🟠 ${dl}d left` : dl <= 7 ? `🟡 ${dl}d left` : `🟢 ${dl}d left`}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 my-2">
+                      <span class="px-2 py-1 rounded-lg text-[11px] font-mono border" style="border-color: var(--border-sub); background: var(--bg-elev);">⚙️ ${esc(v.cpu)}</span>
+                      <span class="px-2 py-1 rounded-lg text-[11px] font-mono border" style="border-color: var(--border-sub); background: var(--bg-elev);">🧠 ${esc(v.ram)}</span>
+                      <span class="px-2 py-1 rounded-lg text-[11px] font-mono border" style="border-color: var(--border-sub); background: var(--bg-elev);">💾 ${esc(v.storage)}</span>
+                      <span class="px-2 py-1 rounded-lg text-[11px] font-mono border" style="border-color: var(--border-sub); background: var(--bg-elev);">📍 ${esc(v.location)}</span>
+                    </div>
+                    <div class="my-3">
+                      <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--txt-sec);">Terminal Load</span><span class="num-mono font-bold">${linked.length} / ${maxT} Terminals</span></div>
+                      <div class="w-full h-2 rounded-full overflow-hidden bg-slate-700/40"><div class="h-full rounded-full" style="width:${pct}%; background:${lc};"></div></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 p-3 rounded-2xl text-center" style="background: var(--bg-elev);">
+                      <div><div class="text-[10px] uppercase" style="color: var(--txt-mut);">Price</div><div class="num-mono text-xs font-bold text-amber-400">${esc(v.currency)} ${v.price}/${v.durationMonths}M</div></div>
+                      <div><div class="text-[10px] uppercase" style="color: var(--txt-mut);">Purchased</div><div class="num-mono text-xs font-semibold">${fmtShort(v.purchaseDate)}</div></div>
+                      <div><div class="text-[10px] uppercase" style="color: var(--txt-mut);">Renewal</div><div class="num-mono text-xs font-bold">${fmtShort(v.renewalDate)}</div></div>
+                    </div>
+                    <div class="mt-3 space-y-1.5">
+                      ${linked.length === 0 ? `<div class="text-xs italic" style="color: var(--txt-mut);">No linked MT5 accounts</div>` : linked.map(a => `<div onclick="navigate('account-detail','${a.id}')" class="flex items-center justify-between px-3 py-1.5 rounded-xl border cursor-pointer hover:border-indigo-400/50 text-xs" style="border-color: var(--border-sub); background: var(--bg-elev); border-left: 3px solid ${a.color};"><span class="font-semibold truncate">${esc(a.name)}</span><span class="num-mono text-[10px]" style="color: var(--txt-sec);">${esc(a.terminal)}</span></div>`).join('')}
+                    </div>
+                  </div>
+                  <button onclick="renewVpsNow('${v.id}')" class="w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition ${dl <= 7 ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg' : 'border hover:bg-indigo-500/15'}" style="${dl <= 7 ? '' : 'border-color: var(--border-sub);'}">🔄 Renew Now (+${v.durationMonths}M & Log Expense)</button>
+                </div>`;
+            }).join('')}
+          </div>`}
+      `;
+    }
+
+    function openVpsModal(editId = null) {
+      const v = editId ? db.VPS_Servers.find(x => x.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between mb-4"><h3 class="text-lg font-bold">${v ? '✏️ Edit VPS' : '🖥️ Add VPS Server'}</h3><button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-500/15"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <form onsubmit="submitVps(event,'${editId || ''}')" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Alias *</label><input type="text" required id="vpAlias" value="${esc(v?.alias || '')}" placeholder="VPS-NY-04" class="f-input w-full px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Provider *</label><input type="text" required id="vpProv" value="${esc(v?.provider || '')}" placeholder="ForexVPS / Contabo" class="f-input w-full px-3 py-2 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">CPU *</label><input type="text" required id="vpCpu" value="${esc(v?.cpu || '')}" placeholder="4 vCPU" class="f-input w-full px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">RAM *</label><input type="text" required id="vpRam" value="${esc(v?.ram || '')}" placeholder="8GB RAM" class="f-input w-full px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Storage *</label><input type="text" required id="vpSto" value="${esc(v?.storage || '')}" placeholder="100GB NVMe" class="f-input w-full px-3 py-2 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Location *</label><input type="text" required id="vpLoc" value="${esc(v?.location || '')}" placeholder="NY · 1.5ms" class="f-input w-full px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">IP Address *</label><input type="text" required id="vpIp" value="${esc(v?.ip || '')}" placeholder="185.202.11.42" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Max Terminals *</label><input type="number" min="1" max="50" required id="vpMaxT" value="${v?.maxTerminals || 6}" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Price *</label><input type="number" step="0.01" min="1" required id="vpPrice" value="${v?.price || ''}" placeholder="38" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Currency</label><input type="text" required id="vpCurr" value="${esc(v?.currency || 'USD')}" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Purchase Date *</label><input type="date" required id="vpPDate" value="${v?.purchaseDate || todayYmd()}" onchange="calcVpsRenew()" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Duration *</label><select id="vpDur" onchange="calcVpsRenew()" class="f-input w-full px-3 py-2 text-sm">${[1,3,6,12].map(m=>`<option value="${m}" ${Number(v?.durationMonths)===m?'selected':''}>${m} Month${m>1?'s':''}</option>`).join('')}</select></div>
+          </div>
+          <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Next Renewal Date (Auto-Calculated) *</label><input type="date" required id="vpRDate" value="${v?.renewalDate || addMonths(todayYmd(), 1)}" class="f-input w-full px-3 py-2 text-sm num-mono" /></div>
+          <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border text-sm font-semibold" style="border-color: var(--border-sub);">Cancel</button><button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">✅ Save VPS</button></div>
+        </form>
+      `, 'max-w-2xl');
+    }
+
+    function calcVpsRenew() {
+      const pd = document.getElementById('vpPDate')?.value, d = document.getElementById('vpDur')?.value;
+      if (pd && d) document.getElementById('vpRDate').value = addMonths(pd, d);
+    }
+
+    async function submitVps(e, editId) {
+      e.preventDefault();
+      const rec = {
+        id: editId || uid('vps'), alias: document.getElementById('vpAlias').value.trim(), provider: document.getElementById('vpProv').value.trim(),
+        cpu: document.getElementById('vpCpu').value.trim(), ram: document.getElementById('vpRam').value.trim(), storage: document.getElementById('vpSto').value.trim(),
+        location: document.getElementById('vpLoc').value.trim(), ip: document.getElementById('vpIp').value.trim(),
+        price: parseFloat(document.getElementById('vpPrice').value), currency: document.getElementById('vpCurr').value.trim().toUpperCase(),
+        purchaseDate: document.getElementById('vpPDate').value, durationMonths: parseInt(document.getElementById('vpDur').value, 10),
+        renewalDate: document.getElementById('vpRDate').value, maxTerminals: parseInt(document.getElementById('vpMaxT').value, 10) || 6
+      };
+      closeModal();
+      if (editId) {
+        await commitOps([{ action: 'update', table: 'VPS_Servers', record: rec }], () => {
+          const i = db.VPS_Servers.findIndex(x => x.id === editId); if (i >= 0) db.VPS_Servers[i] = rec;
+        }, `✅ Updated ${rec.alias}!`);
+      } else {
+        await commitOps([{ action: 'append', table: 'VPS_Servers', record: rec }], () => db.VPS_Servers.push(rec), `🖥️ Added ${rec.alias}!`);
+      }
+    }
+
+    async function renewVpsNow(vpsId) {
+      const v = db.VPS_Servers.find(x => x.id === vpsId); if (!v) return;
+      const base = daysUntil(v.renewalDate) < 0 ? todayYmd() : v.renewalDate;
+      const updatedVps = { ...v, renewalDate: addMonths(base, v.durationMonths) };
+      const expRec = { id: uid('ac'), date: todayYmd(), categoryType: 'EXPENSE', category: 'VPS Renewal', amount: v.price, refId: v.id, notes: `${v.alias} (${v.provider} - ${v.durationMonths}M Renewal)` };
+
+      await commitOps(
+        [{ action: 'update', table: 'VPS_Servers', record: updatedVps }, { action: 'append', table: 'Accounting', record: expRec }],
+        () => {
+          const i = db.VPS_Servers.findIndex(x => x.id === vpsId); if (i >= 0) db.VPS_Servers[i] = updatedVps;
+          db.Accounting.push(expRec);
+        },
+        `🔄 Renewed ${v.alias} until ${fmtDate(updatedVps.renewalDate)} & logged ${fmtUsd(v.price)} expense!`
+      );
+    }
+
+    /***************************************************************************
+     * MODULE 7: 🔔 REMINDERS & RENEWALS
+     ***************************************************************************/
+    function renderReminders(el) {
+      const al = alertsSummary();
+      const sorted = [...db.Reminders].sort((a, b) => (a.status === 'Done' ? 1 : 0) - (b.status === 'Done' ? 1 : 0) || a.dueDate.localeCompare(b.dueDate));
+
+      el.innerHTML = `
+        <!-- Today's MT5 P&L Logging Status Banner -->
+        <div class="glass-card p-5 border ${al.loggedToday ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-red-500/40 bg-red-500/10'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">${al.loggedToday ? '✅' : '📝'}</span>
+            <div>
+              <h3 class="font-extrabold text-sm sm:text-base ${al.loggedToday ? 'text-emerald-400' : 'text-red-400'}">${al.loggedToday ? "Today's MT5 Daily P&L Logged!" : "Today's MT5 Daily P&L Not Logged Yet!"}</h3>
+              <p class="text-xs mt-0.5" style="color: var(--txt-sec);">${al.loggedToday ? 'Great discipline — your cloud journal is up to date for today.' : 'Log your daily profit/loss and Max DD % before market rollover.'}</p>
+            </div>
+          </div>
+          ${!al.loggedToday ? `<button onclick="flt.logTab='daily'; navigate('logger');" class="px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-bold text-xs shrink-0">Log Today Now →</button>` : ''}
+        </div>
+
+        <!-- Auto-Generated VPS Renewal Alert Cards -->
+        <div class="glass-card p-5">
+          <h3 class="font-bold text-base mb-3">🖥️ Auto-Generated VPS Renewal Alerts (≤ 7 Days)</h3>
+          ${al.vpsWarn.length === 0 ? `<p class="text-xs text-emerald-400 font-semibold py-2">🟢 All VPS servers have more than 7 days remaining.</p>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              ${al.vpsWarn.map(v => {
+                const cls = v.days < 0 ? 'border-red-500/60 bg-red-500/15' : v.days <= 1 ? 'border-red-500/45 bg-red-500/10' : v.days <= 3 ? 'border-orange-500/45 bg-orange-500/10' : 'border-amber-500/40 bg-amber-500/10';
+                const tag = v.days < 0 ? `🔴 EXPIRED (${Math.abs(v.days)}d ago)` : v.days === 0 ? '🔴 EXPIRES TODAY' : v.days === 1 ? '🔴 1 DAY LEFT' : v.days <= 3 ? `🟠 ${v.days} DAYS LEFT` : `🟡 ${v.days} DAYS LEFT`;
+                return `
+                  <div class="p-4 rounded-2xl border flex flex-col justify-between gap-3 ${cls}">
+                    <div>
+                      <div class="flex items-center justify-between gap-2"><span class="font-extrabold text-sm">${esc(v.alias)}</span><span class="num-mono text-[10px] font-extrabold">${tag}</span></div>
+                      <div class="text-xs mt-1" style="color: var(--txt-sec);">${esc(v.provider)} · Due ${fmtDate(v.renewalDate)} · <span class="num-mono font-bold">${v.currency} ${v.price}</span></div>
+                    </div>
+                    <button onclick="renewVpsNow('${v.id}')" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">🔄 Renew Now & Log Expense</button>
+                  </div>`;
+              }).join('')}
+            </div>`}
+        </div>
+
+        <!-- Custom Reminders List -->
+        <div class="glass-card p-5">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div><h3 class="font-bold text-base">📌 Custom & Routine Reminders (${sorted.length})</h3><p class="text-xs" style="color: var(--txt-sec);">Synced to <span class="num-mono text-indigo-400">Reminders</span> tab</p></div>
+            <button onclick="openReminderModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">+ Add Reminder</button>
+          </div>
+          <div class="space-y-2.5">
+            ${sorted.length === 0 ? `<p class="text-xs text-center py-6 opacity-60">No custom reminders yet.</p>` : sorted.map(r => {
+              const done = r.status === 'Done';
+              return `
+                <div class="p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${done ? 'opacity-60' : ''}" style="border-color: var(--border-sub); background: var(--bg-elev);">
+                  <div class="flex items-start gap-3 min-w-0">
+                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-500/15 text-indigo-300 shrink-0 mt-0.5">${esc(r.type)}</span>
+                    <div class="min-w-0">
+                      <div class="font-bold text-sm ${done ? 'line-through' : ''}">${esc(r.title)}</div>
+                      <div class="text-xs mt-0.5" style="color: var(--txt-sec);">Due: <span class="num-mono font-semibold">${fmtDate(r.dueDate)}</span> ${r.notes ? `· ${esc(r.notes)}` : ''}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="toggleReminderStatus('${r.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${done ? 'border-amber-500/40 text-amber-400 hover:bg-amber-500/10' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'}">${done ? '↩️ Reopen' : '✅ Mark Done'}</button>
+                    <button onclick="deleteReminder('${r.id}')" class="p-1.5 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/15" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openReminderModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4"><h3 class="text-lg font-bold">🔔 Add Reminder</h3><button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-500/15"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <form onsubmit="submitReminder(event)" class="space-y-4">
+          <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Title *</label><input type="text" required id="rmTitle" placeholder="e.g. Renew EA license / Review weekly DD" class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Type *</label><select id="rmType" class="f-input w-full px-3 py-2.5 text-sm"><option value="Custom">Custom</option><option value="Daily">Daily</option><option value="Weekly">Weekly</option><option value="VPS">VPS</option></select></div>
+            <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Due Date *</label><input type="date" required id="rmDate" value="${relYmd(1)}" class="f-input w-full px-3 py-2.5 text-sm num-mono" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold mb-1" style="color: var(--txt-sec);">Notes</label><input type="text" id="rmNotes" placeholder="Optional details..." class="f-input w-full px-3.5 py-2.5 text-sm" /></div>
+          <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border text-sm font-semibold" style="border-color: var(--border-sub);">Cancel</button><button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">✅ Save Reminder</button></div>
+        </form>
+      `);
+    }
+
+    async function submitReminder(e) {
+      e.preventDefault();
+      const rec = { id: uid('rem'), title: document.getElementById('rmTitle').value.trim(), type: document.getElementById('rmType').value, dueDate: document.getElementById('rmDate').value, status: 'Pending', vpsId: '', notes: document.getElementById('rmNotes').value.trim() };
+      closeModal();
+      await commitOps([{ action: 'append', table: 'Reminders', record: rec }], () => db.Reminders.push(rec), '🔔 Reminder added!');
+    }
+
+    async function toggleReminderStatus(id) {
+      const r = db.Reminders.find(x => x.id === id); if (!r) return;
+      const updated = { ...r, status: r.status === 'Done' ? 'Pending' : 'Done' };
+      await commitOps([{ action: 'update', table: 'Reminders', record: updated }], () => {
+        const i = db.Reminders.findIndex(x => x.id === id); if (i >= 0) db.Reminders[i] = updated;
+      }, updated.status === 'Done' ? '✅ Reminder marked Done!' : '↩️ Reminder reopened!');
+    }
+
+    async function deleteReminder(id) {
+      await commitOps([{ action: 'delete', table: 'Reminders', id }], () => {
+        db.Reminders = db.Reminders.filter(x => x.id !== id);
+      }, '🗑️ Reminder deleted!');
+    }
+
+    /***************************************************************************
+     * 8. BOOTSTRAP & TELEGRAM MINI APP INITIALIZATION
+     ***************************************************************************/
+    async function bootstrap() {
+      applyTheme();
+
+      // 1. Initialize Telegram WebApp SDK if available
+      const tg = window.Telegram?.WebApp;
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          if (tg.initDataUnsafe?.user?.id) {
+            meta.userId = String(tg.initDataUnsafe.user.id);
+            meta.tgName = tg.initDataUnsafe.user.first_name || 'Trader';
+          }
+        } catch (e) {}
+      }
+
+      // 2. Resolve Script URL & PIN (DEFAULT constants or localStorage)
+      const savedUrl = localStorage.getItem(LS_URL) || '';
+      const savedPin = localStorage.getItem(LS_PIN) || '';
+      const hasDefaultUrl = DEFAULT_SCRIPT_URL && DEFAULT_SCRIPT_URL !== 'PASTE_YOUR_SCRIPT_URL_HERE';
+      meta.scriptUrl = savedUrl || (hasDefaultUrl ? DEFAULT_SCRIPT_URL : '');
+      meta.pin = savedPin || DEFAULT_PIN || '';
+
+      // 3. Auto-connect if valid URL + (Telegram userId OR saved PIN)
+      if (meta.scriptUrl && (meta.userId || meta.pin)) {
+        renderChrome();
+        try {
+          await fetchCloud(true);
+          toast('🟢 Connected to Boss Quant Cloud DB!');
+          return;
+        } catch (err) {
+          showAuth(`Auto-sync failed (${err.message}). Verify URL/PIN or try Demo Mode.`);
+          return;
+        }
+      }
+
+      // 4. Otherwise show sleek Connect / Unlock Screen
+      showAuth();
+    }
+
+    window.addEventListener('DOMContentLoaded', bootstrap);
+  </script>
+</body>
+</html>
